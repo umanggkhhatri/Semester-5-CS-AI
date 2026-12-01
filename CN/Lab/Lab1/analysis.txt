@@ -1,0 +1,107 @@
+Name : Umang Khatri
+Roll No : 2403AI03
+
+Q1. Which delay components remain approximately constant as traffic intensity increases?
+
+Transmission delay, Propagation delay and Processing delay doesn't change with 
+traffic intensity.
+Only the QUEUEING DELAY grows with rho, because it depends on how many
+packets are already waiting in the router buffer when a new packet arrives.
+
+  - Transmission delay (input link)  : tx1 = L*8 / bw1  (fixed by packet size & input BW)
+  - Transmission delay (output link) : tx2 = L*8 / bw2  (fixed by packet size & output BW)
+  - Propagation delay (input link)   : prop1  (depends only on physical distance)
+  - Propagation delay (output link)  : prop2  (depends only on physical distance)
+  - Processing delay                 : proc   (fixed per-packet router overhead)
+
+For our parameters (L=1500 B, bw1=100 Mbps, bw2=10 Mbps, prop1=10 ms,
+prop2=20 ms, proc=0.5 ms):
+  tx1 = 0.12 ms,  tx2 = 1.2 ms,  constant e2e base = ~31.82 ms
+These are confirmed constant across all rho values in results.csv.
+
+
+
+
+Q2. Why does queueing delay increase rapidly as intensity approaches rho = 1?
+
+Traffic intensity rho = lambda * L / R is the ratio of the arrival rate to
+the maximum service rate of the output link.
+
+As rho -> 1:
+  - Packets arrive almost as fast as the router can forward them.
+  - Whenever a small burst of packets occurs, the queue builds up.
+  - The router cannot drain the queue quickly (service rate ≈ arrival rate),
+    so a long tail of packets accumulates.
+
+For an ideal M/M/1 queue (infinite buffer, Poisson arrivals, exponential
+service times), the mean queueing delay is:
+
+        E[Tq] = rho / ( mu * (1 - rho) )
+
+As rho -> 1, the denominator (1 - rho) -> 0, so E[Tq] -> infinity.
+
+Simulation results (with finite queue, capacity = 50):
+  rho = 0.50 -> avg queue delay =  2.08 ms
+  rho = 0.60 -> avg queue delay =  4.71 ms
+  rho = 0.70 -> avg queue delay = 33.59 ms  (queue hits max, drops start)
+  rho = 0.80 -> avg queue delay = 76.45 ms  (heavy loss: 11.7% dropped)
+The jump from rho=0.6 to rho=0.7 shows the rapid explosion as the finite
+buffer saturates.
+
+
+
+
+Q3. What happens when rho > 1? Explain its effect on packet delay and packet loss.
+
+When rho > 1 the packet arrival rate exceeds the maximum output-link
+service rate. Packets flow in faster than they can be forwarded.
+
+Effect on the queue:
+  - The queue fills up and remains permanently full.
+  - Every new packet that arrives while the queue is full is DROPPED.
+
+Effect on packet delay (for accepted packets):
+  - Accepted packets always find a full or nearly full queue.
+  - Their queueing delay is approximately: (capacity - 1) * service_time.
+  - The delay saturates near ~80 ms (the queue-full waiting time) and does
+    NOT grow further, because the finite queue caps the backlog.
+
+Effect on packet loss:
+  - Drop probability rises steeply above rho = 1.
+  - rho = 1.0 -> drop probability = 29.1%
+  - rho = 1.1 -> drop probability = 35.9%
+  - rho = 1.2 -> drop probability = 41.1%
+
+Summary: rho > 1 shifts the primary impact from delay to loss. Delay
+saturates (bounded by the finite buffer); loss keeps climbing with rho.
+
+
+
+
+Q4. How does router queue capacity influence:
+    (a) Average packet delay?
+    (b) Packet-drop probability?
+
+(a) Average packet delay:
+    - A LARGER queue capacity allows more packets to wait, so bursts are
+      absorbed without drops. However, each waiting packet experiences a
+      longer queueing delay (it must wait behind more packets in line).
+      Under heavy load this leads to "bufferbloat" - very high delays even
+      though packets are not dropped.
+    - A SMALLER queue capacity means fewer packets can be buffered. Accepted
+      packets wait behind fewer others, so their average queueing delay is
+      lower. The worst-case delay is tightly bounded by: capacity * service.
+
+(b) Packet-drop probability:
+    - A LARGER queue capacity reduces drops because more arriving packets
+      find space in the buffer even during bursty periods. Drop probability
+      decreases (but delay increases).
+    - A SMALLER queue capacity increases drops because the buffer fills
+      quickly during bursts, and packets arriving to a full queue are
+      discarded immediately.
+
+Design trade-off:
+    - For BULK DATA (file transfer, streaming):  prefer a larger queue to
+      avoid retransmissions; some extra delay is tolerable.
+    - For REAL-TIME traffic (VoIP, gaming):      prefer a smaller queue to
+      bound delay; drops can be handled by the application layer.

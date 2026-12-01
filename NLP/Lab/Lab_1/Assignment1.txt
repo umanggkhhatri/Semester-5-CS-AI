@@ -1,0 +1,258 @@
+
+
+Task 1 Deliverable:
+
+    Code ->
+    import nltk
+    import spacy
+    import pandas as pd
+
+    print("nltk version:", nltk.__version__)
+    print("spacy version:", spacy.__version__)
+    print("pandas version:", pandas.__version__)
+
+    Output ->
+    nltk version: 3.9.1
+    spacy version: 3.8.14
+    pandas version: 2.2.2
+
+
+
+
+
+Task 2 Deliverable:
+
+    Code ->
+    df = pd.read_csv("text_data.csv")
+    print(df.head())
+    print("\nColumn names and data types:")
+    print(df.dtypes)
+
+    Output -> 
+                                     Sentence Language  Word_Count  \
+    0   I love NLP it is great and excellent!  English           8   
+    1  Check this out https://example.com #AI  English           5   
+    2          Bad weather makes me sad today  English           6   
+    3                        Bonjour le monde   French           3   
+    4                 This is a good tutorial  English           5   
+
+       Contains_Hashtag  Contains_URL  
+    0             False         False  
+    1              True          True  
+    2             False         False  
+    3             False         False  
+    4             False         False  
+
+    Column names and data types:
+    Sentence            object
+    Language            object
+    Word_Count           int64
+    Contains_Hashtag      bool
+    Contains_URL          bool
+    dtype: object
+
+
+
+
+
+Task 3 Deliverable:
+
+    Code ->
+    df.to_excel("text_data.xlsx", index=False)
+    df_excel = pd.read_excel("text_data.xlsx")
+    print("Number of rows:", df_excel.shape[0])
+    print("Number of columns:", df_excel.shape[1])
+
+    Output ->
+    Number of rows: 15
+    Number of columns: 5
+
+
+
+
+
+
+Task 4 Deliverable:
+
+    Code ->
+    short = df[df["Word_Count"] <= 5]
+    print("Sentences with Word_Count <= 5:")
+    print(short[["Sentence", "Word_Count"]])
+
+    eng_url = df[(df["Language"] == "English") & (df["Contains_URL"] == True)]
+    print("\nNumber of English sentences with Contains_URL :", len(eng_url))
+
+    sorted_df = df.sort_values(by="Word_Count", ascending=False)
+    print("\nDataFrame sorted by Word_Count (descending):")
+    print(sorted_df[["Sentence", "Word_Count"]])
+
+    def label(count):
+        if count <= 5:
+            return "Short"
+        elif count <= 10:
+            return "Medium"
+        else:
+            return "Long"
+
+    df["Label"] = df["Word_Count"].apply(label)
+    print("\nDataFrame with Label column:")
+    print(df[["Sentence", "Word_Count", "Label"]])
+
+
+    Output ->
+    Sentences with Word_Count <= 5:
+                                      Sentence  Word_Count
+    1   Check this out https://example.com #AI           5
+    3                         Bonjour le monde           3
+    4                  This is a good tutorial           5
+    6            Das Wetter ist heute schlecht           5
+    8             Poor performance by the team           5
+    9                Hola mundo como estas hoy           5
+    14             Je suis heureux aujourd hui           5
+
+    Number of English sentences with Contains_URL : 3
+
+    DataFrame sorted by Word_Count (descending):
+                                                Sentence  Word_Count
+    10       The quick brown fox jumps over the lazy dog           9
+    7   Happy to learn about natural language processing           8
+    0              I love NLP it is great and excellent!           8
+    5      Visit https://nlp.org for more #NLP resources           7
+    13     Machine learning is excellent and very useful           7
+    11       Check https://openai.com and follow #OpenAI           6
+    2                     Bad weather makes me sad today           6
+    12           Worst experience ever at the restaurant           6
+    6                      Das Wetter ist heute schlecht           5
+    4                            This is a good tutorial           5
+    1             Check this out https://example.com #AI           5
+    9                          Hola mundo como estas hoy           5
+    8                       Poor performance by the team           5
+    14                       Je suis heureux aujourd hui           5
+    3                                   Bonjour le monde           3
+
+    DataFrame with Label column:
+                                                Sentence  Word_Count   Label
+    0              I love NLP it is great and excellent!           8  Medium
+    1             Check this out https://example.com #AI           5   Short
+    2                     Bad weather makes me sad today           6  Medium
+    3                                   Bonjour le monde           3   Short
+    4                            This is a good tutorial           5   Short
+    5      Visit https://nlp.org for more #NLP resources           7  Medium
+    6                      Das Wetter ist heute schlecht           5   Short
+    7   Happy to learn about natural language processing           8  Medium
+    8                       Poor performance by the team           5   Short
+    9                          Hola mundo como estas hoy           5   Short
+    10       The quick brown fox jumps over the lazy dog           9  Medium
+    11       Check https://openai.com and follow #OpenAI           6  Medium
+    12           Worst experience ever at the restaurant           6  Medium
+    13     Machine learning is excellent and very useful           7  Medium
+    14                       Je suis heureux aujourd hui           5   Short
+
+
+
+
+
+
+Task 5 Deliverable:
+
+    Code ->
+    nltk.download("punkt")
+    nltk.download("punkt_tab")
+    from nltk.tokenize import word_tokenize
+
+    df = pd.read_csv("text_data.csv")
+
+    df["Tokens"] = df["Sentence"].apply(word_tokenize)
+
+    print("Tokens for first 3 sentences:")
+    for i in range(3):
+        print(f"Sentence {i+1}:", df["Tokens"].iloc[i])
+
+    cnt = df["Tokens"].apply(len).sum()
+    print("\nTotal number of tokens in the dataset:", cnt)
+
+
+    Output ->
+    Tokens for first 3 sentences:
+    Sentence 1: ['I', 'love', 'NLP', 'it', 'is', 'great', 'and', 'excellent', '!']
+    Sentence 2: ['Check', 'this', 'out', 'https', ':', '//example.com', '#', 'AI']
+    Sentence 3: ['Bad', 'weather', 'makes', 'me', 'sad', 'today']
+
+    Total number of tokens in the dataset: 97
+
+    [nltk_data] Downloading package punkt to /root/nltk_data...
+    [nltk_data]   Package punkt is already up-to-date!
+    [nltk_data] Downloading package punkt_tab to /root/nltk_data...
+    [nltk_data]   Package punkt_tab is already up-to-date!
+
+
+
+
+
+
+Task 6 Deliverable:
+
+    Code ->
+    import re
+    url = []
+    hash = []
+
+    for sen in df["Sentence"]:
+        url.extend(re.findall(r'https?://\S+', sen))
+        hash.extend(re.findall(r'#\w+', sen))
+
+    print("Unique URLs found:")
+    print(set(url))
+
+    print("\nUnique Hashtags found:")
+    print(set(hash))
+
+    Output ->
+    Unique URLs found:
+    {'https://example.com', 'https://openai.com', 'https://nlp.org'}
+
+    Unique Hashtags found:
+    {'#NLP', '#OpenAI', '#AI'}
+
+
+
+
+
+
+
+Task 7 Deliverable:
+
+    Code ->
+    pos = {"good", "great", "happy", "excellent"}
+    neg = {"bad", "sad", "poor", "worst"}
+
+    def helper(sen):
+        word = set(sen.lower().split())
+        if word & pos:
+            return "Positive"
+        elif word & neg:
+            return "Negative"
+        else:
+            return "Neutral"
+
+    df["Sentiment"] = df["Sentence"].apply(helper)
+    print(df[["Sentence", "Sentiment"]].to_string())
+
+
+    Output ->
+                                                Sentence Sentiment
+    0              I love NLP it is great and excellent!  Positive
+    1             Check this out https://example.com #AI   Neutral
+    2                     Bad weather makes me sad today  Negative
+    3                                   Bonjour le monde   Neutral
+    4                            This is a good tutorial  Positive
+    5      Visit https://nlp.org for more #NLP resources   Neutral
+    6                      Das Wetter ist heute schlecht   Neutral
+    7   Happy to learn about natural language processing  Positive
+    8                       Poor performance by the team  Negative
+    9                          Hola mundo como estas hoy   Neutral
+    10       The quick brown fox jumps over the lazy dog   Neutral
+    11       Check https://openai.com and follow #OpenAI   Neutral
+    12           Worst experience ever at the restaurant  Negative
+    13     Machine learning is excellent and very useful  Positive
+    14                       Je suis heureux aujourd hui   Neutral

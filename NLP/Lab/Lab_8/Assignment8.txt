@@ -1,0 +1,165 @@
+
+
+    import re
+    import math
+    import torch
+    from collections import defaultdict
+    from transformers import BertTokenizer, BertModel
+
+    corpus = {
+        "D1": "Inverted indices map terms to postings lists containing document IDs and term frequencies.",
+        "D2": "ColBERT utilizes late interaction over contextualized token embeddings from BERT models.",
+        "D3": "Retrieval Augmented Generation combines dense or sparse retrieval with a generative language model.",
+        "D4": "Dense retrieval computes single vector representations, while late interaction computes token-level vector interactions."
+    }
+
+    class InvertedIndex:
+        def __init__(self):
+            self.index = {}
+            self.N = 0
+            self.corpus = {}
+
+        def build_index(self, corpus):
+            self.corpus = corpus
+            self.N = len(corpus)
+
+            for doc_id, text in corpus.items():
+                tokens = re.findall(r'\b\w+\b', text.lower())
+                for pos, token in enumerate(tokens):
+                    if token not in self.index:
+                        self.index[token] = {'df': 0, 'postings': {}}
+                    if doc_id not in self.index[token]['postings']:
+                        self.index[token]['postings'][doc_id] = {'tf': 0, 'pos': []}
+                        self.index[token]['df'] += 1
+
+                    self.index[token]['postings'][doc_id]['tf'] += 1
+                    self.index[token]['postings'][doc_id]['pos'].append(pos)
+
+            formatted_index = {}
+            for term, data in self.index.items():
+                df = data['df']
+                postings_str = "->".join(
+                    [f"{did}[{info['tf']},{','.join(map(str, info['pos']))}]"
+                     for did, info in data['postings'].items()]
+                )
+                key = f"{term}{{{df}}}"
+                formatted_index[key] = postings_str
+
+            return formatted_index
+
+        def search(self, query, k):
+            query_tokens = re.findall(r'\b\w+\b', query.lower())
+            scores = defaultdict(float)
+
+            for token in set(query_tokens):
+                if token in self.index:
+                    df = self.index[token]['df']
+                    idf = math.log(self.N / df) + 1
+                    for doc_id, info in self.index[token]['postings'].items():
+                        tf = info['tf']
+                        scores[doc_id] += tf * idf
+
+            sorted_docs = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+            return sorted_docs[:k]
+
+    def colbert_maxsim(query_embeddings, document_embeddings):
+        q_norm = torch.nn.functional.normalize(query_embeddings, p=2, dim=1)
+        d_norm = torch.nn.functional.normalize(document_embeddings, p=2, dim=1)
+
+        sim_matrix = torch.matmul(q_norm, d_norm.T)
+
+        max_sims, _ = torch.max(sim_matrix, dim=1)
+        score = torch.sum(max_sims).item()
+        return score
+
+    tokenizer = BertTokenizer.from_pretrained('bert-base-uncased')
+    model = BertModel.from_pretrained('bert-base-uncased')
+    model.eval()
+
+    def get_token_embeddings(text):
+        inputs = tokenizer(text, return_tensors='pt', padding=False, truncation=True)
+        with torch.no_grad():
+            outputs = model(**inputs)
+        return outputs.last_hidden_state.squeeze(0)
+
+    {"model_id":"16435bfa46a54663a6e58081d71992b4","version_major":2,"version_minor":0}
+
+    [transformers] BertModel LOAD REPORT from: bert-base-uncased
+    Key                                        | Status     |  | 
+    -------------------------------------------+------------+--+-
+    cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |  | 
+    cls.predictions.transform.LayerNorm.weight | UNEXPECTED |  | 
+    cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
+    cls.predictions.bias                       | UNEXPECTED |  | 
+    cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
+    cls.seq_relationship.weight                | UNEXPECTED |  | 
+    cls.seq_relationship.bias                  | UNEXPECTED |  | 
+
+    Notes:
+    - UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+
+    def retrieve_and_augment(query, retriever_type="colbert", k=2):
+        if retriever_type == "inverted_index":
+            results = idx.search(query, k)
+            top_docs = [corpus[doc_id] for doc_id, _ in results]
+
+        elif retriever_type == "colbert":
+            q_emb = get_token_embeddings(query)
+            doc_scores = {}
+            for doc_id, text in corpus.items():
+                d_emb = get_token_embeddings(text)
+                doc_scores[doc_id] = colbert_maxsim(q_emb, d_emb)
+
+            sorted_colbert = sorted(doc_scores.items(), key=lambda x: x[1], reverse=True)[:k]
+            top_docs = [corpus[doc_id] for doc_id, _ in sorted_colbert]
+
+        context_block = "Context Information:\n"
+        for i, doc_text in enumerate(top_docs):
+            context_block += f"[{i+1}] {doc_text}\n"
+
+        prompt = f"{context_block}\nQuestion: {query}\nAnswer the question using ONLY the context provided above."
+        return prompt
+
+    if __name__ == "__main__":
+        print("TASK 1 OUTPUT ")
+        idx = InvertedIndex()
+        formatted_index = idx.build_index(corpus)
+        print(f"Sample Index Entry 'interaction': {formatted_index.get('interaction{2}', 'Not found')}")
+
+        query_t1 = "dense retrieval interactions"
+        t1_results = idx.search(query_t1, k=2)
+        print(f"Query: '{query_t1}'")
+        print(f"Top-2 Retrieved Docs: {t1_results}")
+
+        print("\nTASK 2 OUTPUT ")
+        query_t2 = "How does late interaction compare to dense retrieval?"
+        q2_emb = get_token_embeddings(query_t2)
+        colbert_scores = {}
+        for did, txt in corpus.items():
+            colbert_scores[did] = colbert_maxsim(q2_emb, get_token_embeddings(txt))
+
+        ranked_t2 = sorted(colbert_scores.items(), key=lambda x: x[1], reverse=True)
+        print(f"Query: '{query_t2}'")
+        print("ColBERT Ranked Documents:", ranked_t2)
+
+        print("\nTASK 3 OUTPUT ")
+        query_t3 = "What is late interaction in ColBERT?"
+        rag_prompt = retrieve_and_augment(query_t3, retriever_type="colbert", k=2)
+        print(rag_prompt)
+
+    TASK 1 OUTPUT 
+    Sample Index Entry 'interaction': D2[1,3]->D4[1,8]
+    Query: 'dense retrieval interactions'
+    Top-2 Retrieved Docs: [('D4', 5.772588722239782), ('D3', 5.079441541679836)]
+
+    TASK 2 OUTPUT 
+    Query: 'How does late interaction compare to dense retrieval?'
+    ColBERT Ranked Documents: [('D3', 7.342276573181152), ('D4', 7.109184741973877), ('D2', 7.084195613861084), ('D1', 6.04688835144043)]
+
+    TASK 3 OUTPUT 
+    Context Information:
+    [1] ColBERT utilizes late interaction over contextualized token embeddings from BERT models.
+    [2] Inverted indices map terms to postings lists containing document IDs and term frequencies.
+
+    Question: What is late interaction in ColBERT?
+    Answer the question using ONLY the context provided above.

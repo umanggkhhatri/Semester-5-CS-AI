@@ -1,0 +1,16 @@
+Sentence,Language,Word_Count,Contains_Hashtag,Contains_URL
+"I love NLP it is great and excellent!",English,8,False,False
+"Check this out https://example.com #AI",English,5,True,True
+"Bad weather makes me sad today",English,6,False,False
+"Bonjour le monde",French,3,False,False
+"This is a good tutorial",English,5,False,False
+"Visit https://nlp.org for more #NLP resources",English,7,True,True
+"Das Wetter ist heute schlecht",German,5,False,False
+"Happy to learn about natural language processing",English,8,False,False
+"Poor performance by the team",English,5,False,False
+"Hola mundo como estas hoy",Spanish,5,False,False
+"The quick brown fox jumps over the lazy dog",English,9,False,False
+"Check https://openai.com and follow #OpenAI",English,6,True,True
+"Worst experience ever at the restaurant",English,6,False,False
+"Machine learning is excellent and very useful",English,7,False,False
+"Je suis heureux aujourd hui",French,5,False,False

@@ -1,0 +1,1 @@
+yacc -d Assignment9.y && lex Assignment9.l && gcc y.tab.c lex.yy.c -o parser -ll && ./parser < input.txt > output.txt

@@ -1,0 +1,234 @@
+
+
+NLP LAB ASSIGNMENT 3
+
+Name : Umang Khatri
+
+Roll No: 2403AI03
+
+    import math
+    import random
+    from collections import Counter, defaultdict
+
+    train_texts = [
+        "the student reads a book",
+        "the student reads a paper",
+        "the student writes a paper",
+        "the teacher reads a book",
+        "the teacher writes a note",
+        "a student studies computer science",
+        "a student studies artificial intelligence",
+        "the student learns language models",
+        "the teacher teaches computer science",
+        "the researcher studies language models",
+        "the researcher writes a paper",
+        "computer science is interesting",
+        "artificial intelligence is interesting",
+        "language models are useful",
+        "students learn new concepts",
+        "students write useful programs"
+    ]
+
+    test_texts = [
+        "the student studies computer science",
+        "the teacher reads a paper",
+        "the researcher learns language models",
+        "students write a paper",
+        "artificial intelligence is useful"
+    ]
+
+Part A
+
+    def prep_data(corpus):
+        res = []
+        vocabulary = set()
+        for sentence in corpus:
+            tokens = ["<s>"] + sentence.lower().split() + ["</s>"]
+            res.append(tokens)
+            vocabulary.update(tokens)
+        return res, vocabulary
+
+    train_sents, train_voc = prep_data(train_texts)
+    test_sents, test_voc = prep_data(test_texts)
+    vocab_size = len(train_voc)
+
+Part B
+
+    def get_ngrams(tokens, n):
+        if n == 1:
+            return [(t,) for t in tokens]
+        return [tuple(tokens[i:i+n]) for i in range(len(tokens)-n+1)]
+
+    sample_tokens = ["<s>", "the", "student", "reads", "</s>"]
+    print(f"Sample Bigrams: {get_ngrams(sample_tokens, 2)}")
+    print(f"Sample Trigrams: {get_ngrams(sample_tokens, 3)}")
+
+    Sample Bigrams: [('<s>', 'the'), ('the', 'student'), ('student', 'reads'), ('reads', '</s>')]
+    Sample Trigrams: [('<s>', 'the', 'student'), ('the', 'student', 'reads'), ('student', 'reads', '</s>')]
+
+Part C
+
+    uni_cnts = Counter()
+    bi_cnts = Counter()
+    tri_cnts = Counter()
+    bi_ctx_cnts = Counter()
+    tri_ctx_cnts = Counter()
+
+    total_toks = 0
+    for sentence in train_sents:
+        unigrams = get_ngrams(sentence, 1)
+        bigrams = get_ngrams(sentence, 2)
+        trigrams = get_ngrams(sentence, 3)
+
+        uni_cnts.update(unigrams)
+        total_toks += len(unigrams)
+
+        bi_cnts.update(bigrams)
+        for bg in bigrams:
+            bi_ctx_cnts[(bg[0],)] += 1
+
+        tri_cnts.update(trigrams)
+        for tg in trigrams:
+            tri_ctx_cnts[(tg[0], tg[1])] += 1
+
+    def uni_mle(w):
+        return uni_cnts[(w,)] / total_toks
+
+    def bi_mle(w1, w2):
+        if bi_ctx_cnts[(w1,)] == 0: return 0.0
+        return bi_cnts[(w1, w2)] / bi_ctx_cnts[(w1,)]
+
+    def tri_mle(w1, w2, w3):
+        if tri_ctx_cnts[(w1, w2)] == 0: return 0.0
+        return tri_cnts[(w1, w2, w3)] / tri_ctx_cnts[(w1, w2)]
+
+Part D
+
+    def uni_laplace(w):
+        return (uni_cnts[(w,)] + 1) / (total_toks + vocab_size)
+
+    def bi_laplace(w1, w2):
+        return (bi_cnts[(w1, w2)] + 1) / (bi_ctx_cnts[(w1,)] + vocab_size)
+
+    def tri_laplace(w1, w2, w3):
+        return (tri_cnts[(w1, w2, w3)] + 1) / (tri_ctx_cnts[(w1, w2)] + vocab_size)
+
+    print(f"P(student | the) - MLE: {bi_mle('the', 'student'):.4f}, Laplace: {bi_laplace('the', 'student'):.4f}")
+    print(f"P(beautiful | student) - MLE: {bi_mle('student', 'beautiful'):.4f}, Laplace: {bi_laplace('student', 'beautiful'):.4f}")
+    print(f"P(paper | the, student) - MLE: {tri_mle('the', 'student', 'paper'):.4f}, Laplace: {tri_laplace('the', 'student', 'paper'):.4f}")
+
+    P(student | the) - MLE: 0.4444, Laplace: 0.1250
+    P(beautiful | student) - MLE: 0.0000, Laplace: 0.0270
+    P(paper | the, student) - MLE: 0.0000, Laplace: 0.0286
+
+Part E
+
+    def get_sent_log_prob(sentence_tokens, model_type="bigram"):
+        log_prob = 0.0
+        if model_type == "unigram":
+            ngrams = get_ngrams(sentence_tokens, 1)
+            for ng in ngrams:
+                log_prob += math.log(uni_laplace(ng[0]))
+
+        elif model_type == "bigram":
+            ngrams = get_ngrams(sentence_tokens, 2)
+            log_prob += math.log(uni_laplace(sentence_tokens[0]))
+            for ng in ngrams:
+                log_prob += math.log(bi_laplace(ng[0], ng[1]))
+
+        elif model_type == "trigram":
+            ngrams = get_ngrams(sentence_tokens, 3)
+            log_prob += math.log(uni_laplace(sentence_tokens[0]))
+            log_prob += math.log(bi_laplace(sentence_tokens[0], sentence_tokens[1]))
+            for ng in ngrams:
+                log_prob += math.log(tri_laplace(ng[0], ng[1], ng[2]))
+
+        return log_prob
+
+    target_sentence = ["<s>", "the", "student", "reads", "a", "paper", "</s>"]
+    print("Log Probability of 'the student reads a paper':")
+    print(f"Unigram: {get_sent_log_prob(target_sentence, 'unigram'):.4f}")
+    print(f"Bigram:  {get_sent_log_prob(target_sentence, 'bigram'):.4f}")
+    print(f"Trigram: {get_sent_log_prob(target_sentence, 'trigram'):.4f}")
+
+    Log Probability of 'the student reads a paper':
+    Unigram: -19.6060
+    Bigram:  -14.7907
+    Trigram: -15.5490
+
+Part F
+
+    def calc_perp(test_sents, model_type="bigram"):
+        total_log_prob = 0.0
+        N_predicted_tokens = 0
+
+        for sentence in test_sents:
+            total_log_prob += get_sent_log_prob(sentence, model_type)
+            N_predicted_tokens += len(sentence)
+
+        return math.exp(-(1/N_predicted_tokens) * total_log_prob)
+
+    print("\nPerplexity on Test Corpus:")
+    print(f"Unigram: {calc_perp(test_sents, 'unigram'):.4f}")
+    print(f"Bigram:  {calc_perp(test_sents, 'bigram'):.4f}")
+    print(f"Trigram: {calc_perp(test_sents, 'trigram'):.4f}")
+
+
+    Perplexity on Test Corpus:
+    Unigram: 21.0607
+    Bigram:  11.4045
+    Trigram: 13.7864
+
+Part G
+
+    def gen_text(model_type="bigram", max_length=15):
+        vocab_list = list(train_voc)
+
+        if model_type == "bigram":
+            current_word = "<s>"
+            sentence = []
+            for _ in range(max_length):
+                probs = [bi_laplace(current_word, w) for w in vocab_list]
+                next_word = random.choices(vocab_list, weights=probs)[0]
+                if next_word == "</s>":
+                    break
+                if next_word != "<s>":
+                    sentence.append(next_word)
+                current_word = next_word
+            return " ".join(sentence)
+
+        elif model_type == "trigram":
+            w1 = "<s>"
+            probs_w2 = [bi_laplace(w1, w) for w in vocab_list]
+            w2 = random.choices(vocab_list, weights=probs_w2)[0]
+
+            sentence = [w2] if w2 not in ["<s>", "</s>"] else []
+
+            for _ in range(max_length - 1):
+                if w2 == "</s>": break
+                probs_w3 = [tri_laplace(w1, w2, w) for w in vocab_list]
+                w3 = random.choices(vocab_list, weights=probs_w3)[0]
+
+                if w3 == "</s>":
+                    break
+                if w3 != "<s>":
+                    sentence.append(w3)
+                w1, w2 = w2, w3
+
+            return " ".join(sentence)
+
+    print("Generated Bigram Sentences:")
+    for i in range(3): print(f"{i+1}. {gen_text('bigram')}")
+
+    print("\nGenerated Trigram Sentences:")
+    for i in range(3): print(f"{i+1}. {gen_text('trigram')}")
+
+    Generated Bigram Sentences:
+    1. student researcher new learns artificial students studies teacher teacher book write intelligence intelligence a students
+    2. models teaches intelligence is the models are the researcher concepts note a students artificial
+    3. the artificial useful computer programs computer artificial are new learn new a students note
+
+    Generated Trigram Sentences:
+    1. note writes studies studies write teaches interesting science concepts interesting teacher note programs teaches models
+    2. note student student students students new write computer intelligence new reads new language student are
+    3. student new interesting are computer science

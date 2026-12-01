@@ -1,0 +1,684 @@
+/////////////////////////////////////////////////////////////////////////////
+
+1.
+
+(a)
+awk '/physical id/ {ids[$NF]=1} END{print length(ids)}' /proc/cpuinfo
+
+1
+
+awk '/core id/ {cores[$NF]=1} END{print length(cores)}' /proc/cpuinfo
+
+4
+
+grep -c '^processor' /proc/cpuinfo
+ 
+8
+
+lscpu | grep 'Socket\|Core\|CPU(s)'
+ 
+CPU(s):                               8
+On-line CPU(s) list:                  0-7
+Model name:                           Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Core(s) per socket:                   4
+Socket(s):                            1
+NUMA node0 CPU(s):                    0-7
+
+************************************************
+
+(b)
+
+awk -F: '/model name/ {print $2; exit}' /proc/cpuinfo
+ 
+ Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+ 
+awk -F: '/stepping/ {print $2; exit}' /proc/cpuinfo
+ 
+ 3
+ 
+awk -F ': ' '/model name/ {print "Model:", $2} /stepping/ {print "Stepping:", $2}' /proc/cpuinfo
+ 
+Model: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Stepping: 3
+Model: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Stepping: 3
+Model: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Stepping: 3
+Model: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Stepping: 3
+Model: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Stepping: 3
+Model: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Stepping: 3
+Model: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Stepping: 3
+Model: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz
+Stepping: 3
+
+*************************************************
+(c)
+
+lscpu | grep MHz or grep 'cpu MHz' /proc/cpuinfo
+
+/proc/cpuinfo:cpu MHz		: 1291.263
+/proc/cpuinfo:cpu MHz		: 798.151
+/proc/cpuinfo:cpu MHz		: 2568.647
+/proc/cpuinfo:cpu MHz		: 798.152
+/proc/cpuinfo:cpu MHz		: 2567.563
+/proc/cpuinfo:cpu MHz		: 800.000
+/proc/cpuinfo:cpu MHz		: 800.000
+/proc/cpuinfo:cpu MHz		: 2515.584
+
+
+grep 'cpu MHz' /proc/cpuinfo
+ 
+cpu MHz		: 798.168
+cpu MHz		: 800.000
+cpu MHz		: 807.250
+cpu MHz		: 798.163
+cpu MHz		: 2546.491
+cpu MHz		: 798.300
+cpu MHz		: 2519.634
+cpu MHz		: 798.401
+
+********************************************************
+(d)
+
+grep MemTotal /proc/meminfo
+ 
+MemTotal:       12153860 kB
+      
+*********************************************************
+(e)
+
+grep MemFree /proc/meminfo
+ 
+MemFree:         8740984 kB
+
+grep MemAvailable /proc/meminfo
+ 
+MemAvailable:    9999244 kB
+
+grep -E 'MemFree|MemAvailable' /proc/meminfo
+ 
+MemFree:         8737028 kB
+MemAvailable:    9996408 kB
+
+********************************************************
+
+(f)
+
+cat /proc/swaps
+ 
+Filename				Type		Size		Used	Priority
+/swapfile                               file		2097148		0	-2
+
+swapon --show
+ 
+NAME      TYPE SIZE USED PRIO
+/swapfile file   2G   0B   -2
+
+******************************************************
+
+(g)
+
+uname -r
+ 
+6.8.0-65-generic
+
+**********************************************
+
+(h)
+
+ps -e --no-headers | wc -l
+ 
+279
+
+******************************************
+
+(i)
+awk '/^ctxt/ {print $2}' /proc/stat
+ 
+7153324
+
+******************************************
+(j)
+
+uptime
+ 
+ 16:46:54 up 48 min,  1 user,  load average: 0.68, 0.43, 0.47
+ $ cat /proc/uptime
+3023.78 23078.20
+***********************************************************
+
+(k)
+
+ls -l /proc |grep -v '^d' | awk '{print $5, $9}'
+ 
+0 bootconfig
+0 buddyinfo
+0 cgroups
+118 cmdline
+0 consoles
+0 cpuinfo
+0 crypto
+0 devices
+0 diskstats
+0 dma
+0 execdomains
+0 fb
+0 filesystems
+0 interrupts
+0 iomem
+0 ioports
+0 kallsyms
+140737471594496 kcore
+0 keys
+0 key-users
+0 kmsg
+0 kpagecgroup
+0 kpagecount
+0 kpageflags
+0 latency_stats
+0 loadavg
+0 locks
+0 mdstat
+0 meminfo
+0 misc
+0 modules
+11 mounts
+0 mtd
+0 mtrr
+8 net
+0 pagetypeinfo
+0 partitions
+0 schedstat
+0 self
+0 slabinfo
+0 softirqs
+0 stat
+0 swaps
+0 sysrq-trigger
+0 thread-self
+0 timer_list
+0 uptime
+0 version
+0 version_signature
+0 vmallocinfo
+0 vmstat
+0 zoneinfo
+
+
+***********************************************************
+
+(l)
+
+ps aux --sort=-%mem | head -n 6
+ 
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+mysql       1562  1.1  3.2 2373944 395288 ?      Ssl  15:58   0:35 /usr/sbin/mysqld
+cse         2587  4.5  2.2 5010508 277116 ?      Ssl  15:58   2:18 /usr/bin/gnome-shell
+cse         4529  2.1  1.9 34185804 237060 ?     SLl  16:28   0:27 /opt/google/chrome/chrome --incognito
+cse         4829  7.9  1.7 1185908840 213100 ?   Sl   16:29   1:40 /opt/google/chrome/chrome --type=renderer --crashpad-handler-pid=4540 --enable-crash-reporter=, --change-stack-guard-on-fork=enable --disable-databases --lang=en-GB --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=12 --time-ticks-at-unix-epoch=-1754994503191865 --launch-time-ticks=1847814994 --shared-files=v8_context_snapshot_data:100 --field-trial-handle=0,i,13939134874870718645,5211361610594477011,131072
+cse         4576  1.7  1.4 34162592 170344 ?     Sl   16:28   0:22 /opt/google/chrome/chrome --type=gpu-process --crashpad-handler-pid=4540 --enable-crash-reporter=, --change-stack-guard-on-fork=enable --gpu-preferences=WAAAAAAAAAAgAAAIAAAAAAAAAAAAAAAAAABgAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=0,i,13939134874870718645,5211361610594477011,131072
+**************************************************************************
+
+/////////////////////////////////////////////////////////////////////////////////
+
+2.
+(a)
+
+ cat /proc/diskstats
+ 
+   7       0 loop0 14 0 34 0 0 0 0 0 0 2 0 0 0 0 0 0 0
+   7       1 loop1 54 0 2156 66 0 0 0 0 0 38 66 0 0 0 0 0 0
+   7       2 loop2 62 0 2196 70 0 0 0 0 0 46 70 0 0 0 0 0 0
+   7       3 loop3 56 0 2138 65 0 0 0 0 0 44 65 0 0 0 0 0 0
+   7       4 loop4 73 0 2256 79 0 0 0 0 0 59 79 0 0 0 0 0 0
+   7       5 loop5 43 0 696 38 0 0 0 0 0 38 38 0 0 0 0 0 0
+   7       6 loop6 48 0 718 43 0 0 0 0 0 40 43 0 0 0 0 0 0
+   7       7 loop7 45 0 698 25 0 0 0 0 0 27 25 0 0 0 0 0 0
+   8       0 sda 525 0 31420 8606 6 0 0 23 0 3008 8653 0 0 0 0 6 23
+   8       1 sda1 58 0 4192 355 0 0 0 0 0 351 355 0 0 0 0 0 0
+   8       2 sda2 46 0 1168 416 0 0 0 0 0 413 416 0 0 0 0 0 0
+   8       3 sda3 56 0 4252 423 0 0 0 0 0 420 423 0 0 0 0 0 0
+   8       4 sda4 58 0 4176 1839 0 0 0 0 0 1510 1839 0 0 0 0 0 0
+   8       5 sda5 58 0 4176 832 0 0 0 0 0 774 832 0 0 0 0 0 0
+   8       6 sda6 68 0 4496 1700 3 0 0 9 0 1503 1709 0 0 0 0 0 0
+   8       7 sda7 71 0 4592 2114 3 0 0 13 0 2063 2128 0 0 0 0 0 0
+   8      16 sdb 33374 13895 2495944 51027 10173 8175 344010 8511 0 12289 61562 0 0 0 0 1908 2024
+   8      17 sdb1 48 0 1184 20 0 0 0 0 0 10 20 0 0 0 0 0 0
+   8      18 sdb2 60 0 4212 29 0 0 0 0 0 19 29 0 0 0 0 0 0
+   8      19 sdb3 58 0 4176 28 0 0 0 0 0 15 28 0 0 0 0 0 0
+   8      20 sdb4 2 0 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   8      21 sdb5 164 1020 14264 220 2 0 2 0 0 112 220 0 0 0 0 0 0
+   8      22 sdb6 32930 12875 2467768 50642 10171 8175 344008 8510 0 14666 59152 0 0 0 0 0 0
+   7       8 loop8 50 0 722 51 0 0 0 0 0 50 51 0 0 0 0 0 0
+   7       9 loop9 56 0 2164 243 0 0 0 0 0 95 243 0 0 0 0 0 0
+   7      10 loop10 571 0 20734 729 0 0 0 0 0 428 729 0 0 0 0 0 0
+   7      11 loop11 54 0 2162 236 0 0 0 0 0 100 236 0 0 0 0 0 0
+   7      12 loop12 216 0 7900 393 0 0 0 0 0 244 393 0 0 0 0 0 0
+   7      13 loop13 54 0 2168 245 0 0 0 0 0 92 245 0 0 0 0 0 0
+   7      14 loop14 62 0 2262 546 0 0 0 0 0 185 546 0 0 0 0 0 0
+   7      15 loop15 54 0 2146 355 0 0 0 0 0 180 355 0 0 0 0 0 0
+   7      16 loop16 57 0 2202 298 0 0 0 0 0 181 298 0 0 0 0 0 0
+   7      17 loop17 55 0 2148 345 0 0 0 0 0 180 345 0 0 0 0 0 0
+   7      18 loop18 2021 0 46586 588 0 0 0 0 0 364 588 0 0 0 0 0 0
+   7      19 loop19 20 0 102 15 0 0 0 0 0 15 15 0 0 0 0 0 0
+   7      20 loop20 1770 0 10672 351 0 0 0 0 0 206 351 0 0 0 0 0 0
+   7      21 loop21 57 0 2130 538 0 0 0 0 0 184 538 0 0 0 0 0 0
+   7      22 loop22 60 0 2192 318 0 0 0 0 0 165 318 0 0 0 0 0 0
+   7      23 loop23 43 0 698 100 0 0 0 0 0 93 100 0 0 0 0 0 0
+   7      24 loop24 51 0 740 160 0 0 0 0 0 159 160 0 0 0 0 0 0
+   7      25 loop25 45 0 698 141 0 0 0 0 0 142 141 0 0 0 0 0 0
+   7      26 loop26 854 0 64208 2045 0 0 0 0 0 1022 2045 0 0 0 0 0 0
+   7      27 loop27 21 0 116 30 0 0 0 0 0 31 30 0 0 0 0 0 0
+   7      28 loop28 35 0 664 28 0 0 0 0 0 27 28 0 0 0 0 0 0
+   7      29 loop29 64 0 2180 175 0 0 0 0 0 112 175 0 0 0 0 0 0
+   7      30 loop30 11 0 28 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+
+***********************************************************************
+(b)
+
+df -hT
+
+Filesystem     Type   Size  Used Avail Use% Mounted on
+tmpfs          tmpfs  1.2G  2.1M  1.2G   1% /run
+/dev/sdb6      ext4   180G   58G  113G  34% /
+tmpfs          tmpfs  5.8G  6.5M  5.8G   1% /dev/shm
+tmpfs          tmpfs  5.0M  4.0K  5.0M   1% /run/lock
+tmpfs          tmpfs  5.8G     0  5.8G   0% /run/qemu
+/dev/sdb5      vfat   512M  6.2M  506M   2% /boot/efi
+tmpfs          tmpfs  1.2G  124K  1.2G   1% /run/user/1000
+********************************************************************
+
+/////////////////////////////////////////////////////////////////////////
+
+3.
+
+(a)
+
+cat /proc/net/dev
+
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:   64196     699    0    0    0     0          0         0    64196     699    0    0    0     0       0          0
+  eno1: 85448851   99288    0    0    0     0          0     36920  3000908   23549    0    0    0     0       0          0
+
+****************************************************************************
+
+(b)
+
+ip addr show
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eno1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    link/ether 64:00:6a:62:49:59 brd ff:ff:ff:ff:ff:ff
+    altname enp0s25
+    inet 10.15.9.54/23 brd 10.15.9.255 scope global dynamic noprefixroute eno1
+       valid_lft 39075sec preferred_lft 39075sec
+    inet6 fe80::fd08:9962:b687:f483/64 scope link noprefixroute 
+       valid_lft forever preferred_lft forever
+
+******************************************************************
+
+//////////////////////////////////////////////////////////////////////////
+
+4.
+
+(a)
+
+ls /proc/4015/fd | wc -l
+
+4
+
+*************************************************************
+(b)
+
+ls -l /proc/4015/fd
+
+total 0
+lrwx------ 1 cse cse 64 Aug 12 16:49 0 -> /dev/pts/0
+lrwx------ 1 cse cse 64 Aug 12 16:49 1 -> /dev/pts/0
+lrwx------ 1 cse cse 64 Aug 12 16:49 2 -> /dev/pts/0
+lrwx------ 1 cse cse 64 Aug 12 16:49 255 -> /dev/pts/0
+
+***********************************************************
+
+/////////////////////////////////////////////////////////////////////////
+
+5.
+
+(a)
+
+mount | column -t
+
+sysfs                                                    on  /sys                                         type  sysfs            (rw,nosuid,nodev,noexec,relatime)
+proc                                                     on  /proc                                        type  proc             (rw,nosuid,nodev,noexec,relatime)
+udev                                                     on  /dev                                         type  devtmpfs         (rw,nosuid,relatime,size=6035544k,nr_inodes=1508886,mode=755,inode64)
+devpts                                                   on  /dev/pts                                     type  devpts           (rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000)
+tmpfs                                                    on  /run                                         type  tmpfs            (rw,nosuid,nodev,noexec,relatime,size=1215388k,mode=755,inode64)
+/dev/sdb6                                                on  /                                            type  ext4             (rw,relatime,errors=remount-ro)
+securityfs                                               on  /sys/kernel/security                         type  securityfs       (rw,nosuid,nodev,noexec,relatime)
+tmpfs                                                    on  /dev/shm                                     type  tmpfs            (rw,nosuid,nodev,inode64)
+tmpfs                                                    on  /run/lock                                    type  tmpfs            (rw,nosuid,nodev,noexec,relatime,size=5120k,inode64)
+cgroup2                                                  on  /sys/fs/cgroup                               type  cgroup2          (rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot)
+pstore                                                   on  /sys/fs/pstore                               type  pstore           (rw,nosuid,nodev,noexec,relatime)
+bpf                                                      on  /sys/fs/bpf                                  type  bpf              (rw,nosuid,nodev,noexec,relatime,mode=700)
+systemd-1                                                on  /proc/sys/fs/binfmt_misc                     type  autofs           (rw,relatime,fd=29,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=6617)
+mqueue                                                   on  /dev/mqueue                                  type  mqueue           (rw,nosuid,nodev,noexec,relatime)
+debugfs                                                  on  /sys/kernel/debug                            type  debugfs          (rw,nosuid,nodev,noexec,relatime)
+hugetlbfs                                                on  /dev/hugepages                               type  hugetlbfs        (rw,relatime,pagesize=2M)
+tracefs                                                  on  /sys/kernel/tracing                          type  tracefs          (rw,nosuid,nodev,noexec,relatime)
+fusectl                                                  on  /sys/fs/fuse/connections                     type  fusectl          (rw,nosuid,nodev,noexec,relatime)
+configfs                                                 on  /sys/kernel/config                           type  configfs         (rw,nosuid,nodev,noexec,relatime)
+ramfs                                                    on  /run/credentials/systemd-sysusers.service    type  ramfs            (ro,nosuid,nodev,noexec,relatime,mode=700)
+tmpfs                                                    on  /run/qemu                                    type  tmpfs            (rw,nosuid,nodev,relatime,mode=755,inode64)
+/var/lib/snapd/snaps/bare_5.snap                         on  /snap/bare/5                                 type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/chromium_3217.snap                  on  /snap/chromium/3217                          type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/chromium_3107.snap                  on  /snap/chromium/3107                          type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/core_17210.snap                     on  /snap/core/17210                             type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/core_17212.snap                     on  /snap/core/17212                             type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/core18_2923.snap                    on  /snap/core18/2923                            type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/core18_2934.snap                    on  /snap/core18/2934                            type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/core20_2571.snap                    on  /snap/core20/2571                            type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/core20_2599.snap                    on  /snap/core20/2599                            type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/core22_1963.snap                    on  /snap/core22/1963                            type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/core22_2045.snap                    on  /snap/core22/2045                            type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/cups_1085.snap                      on  /snap/cups/1085                              type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/cups_1100.snap                      on  /snap/cups/1100                              type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/firefox_6565.snap                   on  /snap/firefox/6565                           type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/gnome-3-38-2004_119.snap            on  /snap/gnome-3-38-2004/119                    type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/firefox_6638.snap                   on  /snap/firefox/6638                           type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/gnome-3-38-2004_143.snap            on  /snap/gnome-3-38-2004/143                    type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/gtk2-common-themes_13.snap          on  /snap/gtk2-common-themes/13                  type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/gnome-42-2204_176.snap              on  /snap/gnome-42-2204/176                      type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/gnome-42-2204_202.snap              on  /snap/gnome-42-2204/202                      type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/gtk-common-themes_1535.snap         on  /snap/gtk-common-themes/1535                 type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/pycharm-community_465.snap          on  /snap/pycharm-community/465                  type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/snap-store_1113.snap                on  /snap/snap-store/1113                        type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/pycharm-community_508.snap          on  /snap/pycharm-community/508                  type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/snapd_24505.snap                    on  /snap/snapd/24505                            type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/snap-store_1216.snap                on  /snap/snap-store/1216                        type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/snapd_24792.snap                    on  /snap/snapd/24792                            type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/snapd-desktop-integration_253.snap  on  /snap/snapd-desktop-integration/253          type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/var/lib/snapd/snaps/snapd-desktop-integration_315.snap  on  /snap/snapd-desktop-integration/315          type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/dev/sdb6                                                on  /var/snap/firefox/common/host-hunspell       type  ext4             (ro,noexec,noatime,errors=remount-ro)
+/var/lib/snapd/snaps/wps-2019-snap_2.snap                on  /snap/wps-2019-snap/2                        type  squashfs         (ro,nodev,relatime,errors=continue,threads=single,x-gdu.hide)
+/dev/sdb5                                                on  /boot/efi                                    type  vfat             (rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro)
+binfmt_misc                                              on  /proc/sys/fs/binfmt_misc                     type  binfmt_misc      (rw,nosuid,nodev,noexec,relatime)
+tmpfs                                                    on  /run/snapd/ns                                type  tmpfs            (rw,nosuid,nodev,noexec,relatime,size=1215388k,mode=755,inode64)
+nsfs                                                     on  /run/snapd/ns/cups.mnt                       type  nsfs             (rw)
+nsfs                                                     on  /run/snapd/ns/snapd-desktop-integration.mnt  type  nsfs             (rw)
+tmpfs                                                    on  /run/user/1000                               type  tmpfs            (rw,nosuid,nodev,relatime,size=1215384k,nr_inodes=303846,mode=700,uid=1000,gid=1000,inode64)
+gvfsd-fuse                                               on  /run/user/1000/gvfs                          type  fuse.gvfsd-fuse  (rw,nosuid,nodev,relatime,user_id=1000,group_id=1000)
+portal                                                   on  /run/user/1000/doc                           type  fuse.portal      (rw,nosuid,nodev,relatime,user_id=1000,group_id=1000)
+
+				OR
+				
+cat /proc/mounts
+
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+udev /dev devtmpfs rw,nosuid,relatime,size=6035544k,nr_inodes=1508886,mode=755,inode64 0 0
+devpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,noexec,relatime,size=1215388k,mode=755,inode64 0 0
+/dev/sdb6 / ext4 rw,relatime,errors=remount-ro 0 0
+securityfs /sys/kernel/security securityfs rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev,inode64 0 0
+tmpfs /run/lock tmpfs rw,nosuid,nodev,noexec,relatime,size=5120k,inode64 0 0
+cgroup2 /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot 0 0
+pstore /sys/fs/pstore pstore rw,nosuid,nodev,noexec,relatime 0 0
+bpf /sys/fs/bpf bpf rw,nosuid,nodev,noexec,relatime,mode=700 0 0
+systemd-1 /proc/sys/fs/binfmt_misc autofs rw,relatime,fd=29,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=6617 0 0
+mqueue /dev/mqueue mqueue rw,nosuid,nodev,noexec,relatime 0 0
+debugfs /sys/kernel/debug debugfs rw,nosuid,nodev,noexec,relatime 0 0
+hugetlbfs /dev/hugepages hugetlbfs rw,relatime,pagesize=2M 0 0
+tracefs /sys/kernel/tracing tracefs rw,nosuid,nodev,noexec,relatime 0 0
+fusectl /sys/fs/fuse/connections fusectl rw,nosuid,nodev,noexec,relatime 0 0
+configfs /sys/kernel/config configfs rw,nosuid,nodev,noexec,relatime 0 0
+ramfs /run/credentials/systemd-sysusers.service ramfs ro,nosuid,nodev,noexec,relatime,mode=700 0 0
+tmpfs /run/qemu tmpfs rw,nosuid,nodev,relatime,mode=755,inode64 0 0
+/dev/loop0 /snap/bare/5 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop2 /snap/chromium/3217 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop1 /snap/chromium/3107 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop3 /snap/core/17210 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop4 /snap/core/17212 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop5 /snap/core18/2923 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop6 /snap/core18/2934 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop7 /snap/core20/2571 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop8 /snap/core20/2599 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop9 /snap/core22/1963 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop10 /snap/core22/2045 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop11 /snap/cups/1085 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop12 /snap/cups/1100 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop13 /snap/firefox/6565 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop15 /snap/gnome-3-38-2004/119 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop14 /snap/firefox/6638 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop16 /snap/gnome-3-38-2004/143 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop19 /snap/gtk2-common-themes/13 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop17 /snap/gnome-42-2204/176 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop18 /snap/gnome-42-2204/202 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop20 /snap/gtk-common-themes/1535 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop21 /snap/pycharm-community/465 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop23 /snap/snap-store/1113 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop22 /snap/pycharm-community/508 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop25 /snap/snapd/24505 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop24 /snap/snap-store/1216 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop26 /snap/snapd/24792 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop27 /snap/snapd-desktop-integration/253 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/loop28 /snap/snapd-desktop-integration/315 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/sdb6 /var/snap/firefox/common/host-hunspell ext4 ro,noexec,noatime,errors=remount-ro 0 0
+/dev/loop29 /snap/wps-2019-snap/2 squashfs ro,nodev,relatime,errors=continue,threads=single 0 0
+/dev/sdb5 /boot/efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro 0 0
+binfmt_misc /proc/sys/fs/binfmt_misc binfmt_misc rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /run/snapd/ns tmpfs rw,nosuid,nodev,noexec,relatime,size=1215388k,mode=755,inode64 0 0
+nsfs /run/snapd/ns/cups.mnt nsfs rw 0 0
+nsfs /run/snapd/ns/snapd-desktop-integration.mnt nsfs rw 0 0
+tmpfs /run/user/1000 tmpfs rw,nosuid,nodev,relatime,size=1215384k,nr_inodes=303846,mode=700,uid=1000,gid=1000,inode64 0 0
+gvfsd-fuse /run/user/1000/gvfs fuse.gvfsd-fuse rw,nosuid,nodev,relatime,user_id=1000,group_id=1000 0 0
+portal /run/user/1000/doc fuse.portal rw,nosuid,nodev,relatime,user_id=1000,group_id=1000 0 0
+
+*******************************************************************
+
+(b)
+
+lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT
+NAME     SIZE FSTYPE   MOUNTPOINT
+loop0      4K squashfs /snap/bare/5
+loop1  177.7M squashfs /snap/chromium/3107
+loop2  183.6M squashfs /snap/chromium/3217
+loop3  104.5M squashfs /snap/core/17210
+loop4  104.2M squashfs /snap/core/17212
+loop5   55.5M squashfs /snap/core18/2923
+loop6   55.5M squashfs /snap/core18/2934
+loop7   63.8M squashfs /snap/core20/2571
+loop8   63.8M squashfs /snap/core20/2599
+loop9   73.9M squashfs /snap/core22/1963
+loop10  73.9M squashfs /snap/core22/2045
+loop11  68.4M squashfs /snap/cups/1085
+loop12  67.2M squashfs /snap/cups/1100
+loop13 245.1M squashfs /snap/firefox/6565
+loop14 245.6M squashfs /snap/firefox/6638
+loop15 346.3M squashfs /snap/gnome-3-38-2004/119
+loop16 349.7M squashfs /snap/gnome-3-38-2004/143
+loop17 505.1M squashfs /snap/gnome-42-2204/176
+loop18   516M squashfs /snap/gnome-42-2204/202
+loop19   140K squashfs /snap/gtk2-common-themes/13
+loop20  91.7M squashfs /snap/gtk-common-themes/1535
+loop21 822.3M squashfs /snap/pycharm-community/465
+loop22 953.7M squashfs /snap/pycharm-community/508
+loop23  12.9M squashfs /snap/snap-store/1113
+loop24  12.2M squashfs /snap/snap-store/1216
+loop25  50.9M squashfs /snap/snapd/24505
+loop26  49.3M squashfs /snap/snapd/24792
+loop27   568K squashfs /snap/snapd-desktop-integration/253
+loop28   576K squashfs /snap/snapd-desktop-integration/315
+loop29 381.8M squashfs /snap/wps-2019-snap/2
+sda    465.8G          
+├─sda1   100M vfat     
+├─sda2    16M          
+├─sda3  99.4G ntfs     
+├─sda4   546M ntfs     
+├─sda5   100G ntfs     
+├─sda6  46.6G ext4     
+└─sda7 219.2G ext4     
+sdb    465.8G          
+├─sdb1    50M ntfs     
+├─sdb2 281.6G ntfs     
+├─sdb3   530M ntfs     
+├─sdb4     1K          
+├─sdb5   513M vfat     /boot/efi
+└─sdb6 183.1G ext4     /
+
+************************************************************
+
+///////////////////////////////////////////////////////////////////
+
+6.
+
+Terminal 1
+ps
+    PID TTY          TIME CMD
+   5795 pts/0    00:00:00 bash
+   6013 pts/0    00:00:00 ps
+   
+ps --ppid 5795
+    PID TTY          TIME CMD
+   6019 pts/0    00:00:00 ps
+   
+kill -STOP 5795
+
+Terminal 2 
+
+ps -aux | grep bash
+
+cse         5795  0.0  0.0  11404  5504 pts/0    Ts+  17:22   0:00 bash
+cse         6032  0.0  0.0  11404  5248 pts/1    Ss   17:36   0:00 bash
+cse         6045  0.0  0.0   9080  2560 pts/1    S+   17:36   0:00 grep --color=auto bash
+
+kill -CONT 5795
+
+Terminal 1
+
+ps -o pid,state,cmd -p 5795
+    PID S CMD
+   5795 S bash
+
+*********************************************************************
+
+///////////////////////////////////////////////////////////////////
+
+7.
+
+#RUNNING STRACE ON LS
+
+strace -o out.txt -e trace=all -f ls
+
+ ans.txt   Assign2__OS_lab.pdf	'OS LAB 2.pdf'	 out.txt
+ 
+head -n 10 out.txt
+
+5834  execve("/usr/bin/ls", ["ls"], 0x7ffc388532a8 /* 45 vars */) = 0
+5834  brk(NULL)                         = 0x5a8043959000
+5834  arch_prctl(0x3001 /* ARCH_??? */, 0x7ffeec824940) = -1 EINVAL (Invalid argument)
+5834  mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x71dda84fa000
+5834  access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+5834  openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+5834  newfstatat(3, "", {st_mode=S_IFREG|0644, st_size=99180, ...}, AT_EMPTY_PATH) = 0
+5834  mmap(NULL, 99180, PROT_READ, MAP_PRIVATE, 3, 0) = 0x71dda84e1000
+5834  close(3)                          = 0
+5834  openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libselinux.so.1", O_RDONLY|O_CLOEXEC) = 3
+
+*************************************************************
+
+# RUNNING STRACE ON CAT AND GREP
+
+strace -o cat_trace.txt -e trace=all -f cat /etc/passwd
+
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+sync:x:4:65534:sync:/bin:/bin/sync
+games:x:5:60:games:/usr/games:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+mail:x:8:8:mail:/var/mail:/usr/sbin/nologin
+news:x:9:9:news:/var/spool/news:/usr/sbin/nologin
+uucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin
+proxy:x:13:13:proxy:/bin:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+backup:x:34:34:backup:/var/backups:/usr/sbin/nologin
+list:x:38:38:Mailing List Manager:/var/list:/usr/sbin/nologin
+irc:x:39:39:ircd:/run/ircd:/usr/sbin/nologin
+gnats:x:41:41:Gnats Bug-Reporting System (admin):/var/lib/gnats:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:100:102:systemd Network Management,,,:/run/systemd:/usr/sbin/nologin
+systemd-resolve:x:101:103:systemd Resolver,,,:/run/systemd:/usr/sbin/nologin
+messagebus:x:102:105::/nonexistent:/usr/sbin/nologin
+systemd-timesync:x:103:106:systemd Time Synchronization,,,:/run/systemd:/usr/sbin/nologin
+syslog:x:104:111::/home/syslog:/usr/sbin/nologin
+_apt:x:105:65534::/nonexistent:/usr/sbin/nologin
+tss:x:106:112:TPM software stack,,,:/var/lib/tpm:/bin/false
+uuidd:x:107:115::/run/uuidd:/usr/sbin/nologin
+systemd-oom:x:108:116:systemd Userspace OOM Killer,,,:/run/systemd:/usr/sbin/nologin
+tcpdump:x:109:117::/nonexistent:/usr/sbin/nologin
+avahi-autoipd:x:110:119:Avahi autoip daemon,,,:/var/lib/avahi-autoipd:/usr/sbin/nologin
+usbmux:x:111:46:usbmux daemon,,,:/var/lib/usbmux:/usr/sbin/nologin
+dnsmasq:x:112:65534:dnsmasq,,,:/var/lib/misc:/usr/sbin/nologin
+kernoops:x:113:65534:Kernel Oops Tracking Daemon,,,:/:/usr/sbin/nologin
+avahi:x:114:121:Avahi mDNS daemon,,,:/run/avahi-daemon:/usr/sbin/nologin
+cups-pk-helper:x:115:122:user for cups-pk-helper service,,,:/home/cups-pk-helper:/usr/sbin/nologin
+rtkit:x:116:123:RealtimeKit,,,:/proc:/usr/sbin/nologin
+whoopsie:x:117:124::/nonexistent:/bin/false
+sssd:x:118:125:SSSD system user,,,:/var/lib/sss:/usr/sbin/nologin
+speech-dispatcher:x:119:29:Speech Dispatcher,,,:/run/speech-dispatcher:/bin/false
+nm-openvpn:x:120:126:NetworkManager OpenVPN,,,:/var/lib/openvpn/chroot:/usr/sbin/nologin
+saned:x:121:128::/var/lib/saned:/usr/sbin/nologin
+colord:x:122:129:colord colour management daemon,,,:/var/lib/colord:/usr/sbin/nologin
+geoclue:x:123:130::/var/lib/geoclue:/usr/sbin/nologin
+pulse:x:124:131:PulseAudio daemon,,,:/run/pulse:/usr/sbin/nologin
+gnome-initial-setup:x:125:65534::/run/gnome-initial-setup/:/bin/false
+hplip:x:126:7:HPLIP system user,,,:/run/hplip:/bin/false
+gdm:x:127:133:Gnome Display Manager:/var/lib/gdm3:/bin/false
+cse:x:1000:1000:cse,,,:/home/cse:/bin/bash
+mysql:x:128:137:MySQL Server,,,:/nonexistent:/bin/false
+ftp:x:129:138:ftp daemon,,,:/srv/ftp:/usr/sbin/nologin
+sshd:x:130:65534::/run/sshd:/usr/sbin/nologin
+debian-transmission:x:131:139::/var/lib/transmission-daemon:/usr/sbin/nologin
+student:x:1001:1001:student,,,:/home/student:/bin/bash
+lab:x:1002:1002:lab,,,:/home/lab:/bin/bash
+snapd-range-524288-root:x:524288:524288::/nonexistent:/usr/bin/false
+snap_daemon:x:584788:584788::/nonexistent:/usr/bin/false
+fwupd-refresh:x:132:143:fwupd-refresh user,,,:/run/systemd:/usr/sbin/nologin
+
+||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+
+strace -o grep_trace.txt -e trace=all -f grep root /etc/passwd
+
+root:x:0:0:root:/root:/bin/bash
+nm-openvpn:x:120:126:NetworkManager OpenVPN,,,:/var/lib/openvpn/chroot:/usr/sbin/nologin
+snapd-range-524288-root:x:524288:524288::/nonexistent:/usr/bin/false
+
+
+||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+
+awk '{print $1}' cat_trace.txt | sort | uniq > cat_syscalls.txt
+
+awk '{print $1}' grep_trace.txt | sort | uniq > grep_syscalls.txt
+
+comm -23 cat_syscalls.txt grep_syscalls.txt
+5911
+
+comm -13 cat_syscalls.txt grep_syscalls.txt
+5930
+
+
+//////////////////////////////////////////////////////////////////////////////
+

@@ -1,0 +1,560 @@
+ASSIGNMENT 9 - Small Language Model and Downstream Transfer
+Natural Language Processing | 29.10.2026
+======================================================================
+
+[SETUP]
+Hardware: Tesla T4   Seed: 42
+Tokenizer: byte-level BPE, vocab size 4000, trained on WikiText-2 train only
+Model: decoder-only Transformer, 2 layers, d_model 128, 4 heads, d_ff 512, dropout 0.1, ctx 128, tied embeddings
+Parameter count: 925,184
+Optimiser: AdamW lr 3e-4, batch 16 | steps completed: 1000 | train time: 12s
+
+[LANGUAGE MODEL]
+Best checkpoint at step 1000: val loss 5.5362, val PPL 253.70
+Test loss 5.5463, TEST PERPLEXITY 256.30
+Validation history (step, train loss, val loss): [(100, np.float64(7.33), np.float64(6.857)), (200, np.float64(6.734), np.float64(6.533)), (300, np.float64(6.407), np.float64(6.231)), (400, np.float64(6.169), np.float64(6.033)), (500, np.float64(6.009), np.float64(5.898)), (600, np.float64(5.887), np.float64(5.806)), (700, np.float64(5.808), np.float64(5.728)), (800, np.float64(5.737), np.float64(5.657)), (900, np.float64(5.653), np.float64(5.601)), (1000, np.float64(5.617), np.float64(5.536))]
+
+[DOWNSTREAM SAMPLING]
+SST-2 train: 2000 random sentences from GLUE train (seed 42), first indices: [66730, 29890, 45801, 29352, 19858, 15364, 30026, 38039, 14261, 11661, 12510, 64007, 7881, 7161, 49368, 56945, 7167, 21463, 28495, 28162]
+SST-2 eval: official validation set (872). C selected by 5-fold CV on the 2000 training examples.
+AG News: 500/class train (2000), 100/class val (400) from the official train split (disjoint), 250/class test (1000) from the official test split. Seed 42.
+AG News first indices: {'train': [56, 62, 199, 279, 301, 591, 744, 823, 918, 1013, 1014, 1103, 1123, 1167, 1200, 1214, 1307, 1389, 1398, 1452], 'val': [5, 668, 865, 1181, 1293, 1299, 1466, 1658, 1710, 1832, 2431, 2561, 2994, 3491, 3808, 4149, 4181, 4296, 4502, 4692], 'test': [8, 32, 39, 57, 70, 73, 85, 96, 101, 102, 104, 116, 127, 134, 135, 144, 145, 152, 159, 171]}
+
+[DOWNSTREAM RESULTS]
+   Task                              Method       C  Accuracy  Macro-F1
+  SST-2            TF-IDF + LR (Baseline A) 100.000    0.7454    0.7452
+  SST-2 Random embeddings + LR (Baseline B)   0.010    0.5768    0.5760
+  SST-2      Frozen Transformer + LR (Ours)   0.100    0.6376    0.6374
+AG News            TF-IDF + LR (Baseline A)  10.000    0.8780    0.8774
+AG News Random embeddings + LR (Baseline B)   0.001    0.5610    0.5613
+AG News      Frozen Transformer + LR (Ours)   1.000    0.6170    0.6156
+
+--- SST-2 | TF-IDF + LR (Baseline A) | C=100 ---
+Accuracy 0.7454  Macro-F1 0.7452
+Confusion matrix (rows=true, cols=predicted):
+[[313 115]
+ [107 337]]
+Per-class report:
+              precision    recall  f1-score   support
+
+    negative      0.745     0.731     0.738       428
+    positive      0.746     0.759     0.752       444
+
+    accuracy                          0.745       872
+   macro avg      0.745     0.745     0.745       872
+weighted avg      0.745     0.745     0.745       872
+
+
+--- SST-2 | Random embeddings + LR (Baseline B) | C=0.01 ---
+Accuracy 0.5768  Macro-F1 0.5760
+Confusion matrix (rows=true, cols=predicted):
+[[232 196]
+ [173 271]]
+Per-class report:
+              precision    recall  f1-score   support
+
+    negative      0.573     0.542     0.557       428
+    positive      0.580     0.610     0.595       444
+
+    accuracy                          0.577       872
+   macro avg      0.577     0.576     0.576       872
+weighted avg      0.577     0.577     0.576       872
+
+
+--- SST-2 | Frozen Transformer + LR (Ours) | C=0.1 ---
+Accuracy 0.6376  Macro-F1 0.6374
+Confusion matrix (rows=true, cols=predicted):
+[[268 160]
+ [156 288]]
+Per-class report:
+              precision    recall  f1-score   support
+
+    negative      0.632     0.626     0.629       428
+    positive      0.643     0.649     0.646       444
+
+    accuracy                          0.638       872
+   macro avg      0.637     0.637     0.637       872
+weighted avg      0.638     0.638     0.638       872
+
+
+--- AG News | TF-IDF + LR (Baseline A) | C=10 ---
+Accuracy 0.8780  Macro-F1 0.8774
+Confusion matrix (rows=true, cols=predicted):
+[[215  13  10  12]
+ [  2 243   3   2]
+ [ 12   6 204  28]
+ [  6   7  21 216]]
+Per-class report:
+              precision    recall  f1-score   support
+
+       World      0.915     0.860     0.887       250
+      Sports      0.903     0.972     0.936       250
+    Business      0.857     0.816     0.836       250
+    Sci/Tech      0.837     0.864     0.850       250
+
+    accuracy                          0.878      1000
+   macro avg      0.878     0.878     0.877      1000
+weighted avg      0.878     0.878     0.877      1000
+
+
+--- AG News | Random embeddings + LR (Baseline B) | C=0.001 ---
+Accuracy 0.5610  Macro-F1 0.5613
+Confusion matrix (rows=true, cols=predicted):
+[[142  42  35  31]
+ [ 42 151  29  28]
+ [ 21  50 136  43]
+ [ 23  48  47 132]]
+Per-class report:
+              precision    recall  f1-score   support
+
+       World      0.623     0.568     0.594       250
+      Sports      0.519     0.604     0.558       250
+    Business      0.551     0.544     0.547       250
+    Sci/Tech      0.564     0.528     0.545       250
+
+    accuracy                          0.561      1000
+   macro avg      0.564     0.561     0.561      1000
+weighted avg      0.564     0.561     0.561      1000
+
+
+--- AG News | Frozen Transformer + LR (Ours) | C=1 ---
+Accuracy 0.6170  Macro-F1 0.6156
+Confusion matrix (rows=true, cols=predicted):
+[[152  28  28  42]
+ [ 24 187  20  19]
+ [ 36  27 136  51]
+ [ 28  29  51 142]]
+Per-class report:
+              precision    recall  f1-score   support
+
+       World      0.633     0.608     0.620       250
+      Sports      0.690     0.748     0.718       250
+    Business      0.579     0.544     0.561       250
+    Sci/Tech      0.559     0.568     0.563       250
+
+    accuracy                          0.617      1000
+   macro avg      0.615     0.617     0.616      1000
+weighted avg      0.615     0.617     0.616      1000
+
+
+======================================================================
+[CODE]
+
+# ---- cell 1 ----
+# Colab usually has torch + sklearn already; we just need these three.
+get_ipython().system('pip -q install datasets tokenizers scikit-learn')
+
+# ---- cell 2 ----
+import os, math, random, time
+import numpy as np
+import pandas as pd
+import torch, torch.nn as nn, torch.nn.functional as F
+import matplotlib.pyplot as plt
+
+SEED = 42
+def set_seed(s):
+    random.seed(s); np.random.seed(s)
+    torch.manual_seed(s); torch.cuda.manual_seed_all(s)
+set_seed(SEED)
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+hardware = torch.cuda.get_device_name(0) if device == "cuda" else "CPU only"
+print("Device:", device, "|", hardware)
+
+# everything we want in the final report goes in here
+RESULTS = {"hardware": hardware, "seed": SEED, "tasks": {}}
+
+# ---- cell 3 ----
+from datasets import load_dataset
+from tokenizers import ByteLevelBPETokenizer
+
+# Using the official Salesforce namespaced dataset path
+wiki = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1")
+
+def get_lines(split):
+    # only throw away empty lines, nothing else
+    return [l.strip() for l in wiki[split]["text"] if l.strip() != ""]
+
+train_lines, val_lines, test_lines = get_lines("train"), get_lines("validation"), get_lines("test")
+print("non-empty lines  train/val/test:", len(train_lines), len(val_lines), len(test_lines))
+
+VOCAB_SIZE, CTX = 4000, 128
+
+# Byte-level BPE, trained ONLY on the training split.
+tok = ByteLevelBPETokenizer()
+tok.train_from_iterator(train_lines, vocab_size=VOCAB_SIZE, min_frequency=2,
+                        special_tokens=["<pad>", "<unk>", "<eos>"])
+PAD_ID, EOS_ID = tok.token_to_id("<pad>"), tok.token_to_id("<eos>")
+print("actual vocab size:", tok.get_vocab_size())
+
+# ---- cell 4 ----
+def to_stream(lines):
+    # one long token stream, with an <eos> marking the end of each line
+    ids = []
+    for enc in tok.encode_batch(lines):
+        ids.extend(enc.ids + [EOS_ID])
+    return torch.tensor(ids, dtype=torch.long)
+
+def make_sequences(stream, ctx=CTX):
+    # x = tokens[t], y = tokens[t+1]  (next-token prediction), non-overlapping blocks of 128
+    n = (len(stream) - 1) // ctx
+    x = stream[: n * ctx].view(n, ctx)
+    y = stream[1 : n * ctx + 1].view(n, ctx)
+    return x, y
+
+train_x, train_y = make_sequences(to_stream(train_lines))
+val_x,   val_y   = make_sequences(to_stream(val_lines))
+test_x,  test_y  = make_sequences(to_stream(test_lines))
+print("sequences  train/val/test:", len(train_x), len(val_x), len(test_x))
+
+# ---- cell 5 ----
+class CausalSelfAttention(nn.Module):
+    def __init__(self, d_model, n_heads, dropout, ctx):
+        super().__init__()
+        assert d_model % n_heads == 0
+        self.h, self.dh = n_heads, d_model // n_heads
+        self.qkv = nn.Linear(d_model, 3 * d_model)
+        self.proj = nn.Linear(d_model, d_model)
+        self.attn_drop, self.resid_drop = nn.Dropout(dropout), nn.Dropout(dropout)
+        # lower-triangular causal mask
+        self.register_buffer("mask", torch.tril(torch.ones(ctx, ctx)).view(1, 1, ctx, ctx))
+
+    def forward(self, x):
+        B, T, C = x.shape
+        q, k, v = self.qkv(x).split(C, dim=2)
+        q = q.view(B, T, self.h, self.dh).transpose(1, 2)   # (B, h, T, dh)
+        k = k.view(B, T, self.h, self.dh).transpose(1, 2)
+        v = v.view(B, T, self.h, self.dh).transpose(1, 2)
+        att = (q @ k.transpose(-2, -1)) / math.sqrt(self.dh)  # (B, h, T, T)
+        att = att.masked_fill(self.mask[:, :, :T, :T] == 0, float("-inf"))
+        att = self.attn_drop(F.softmax(att, dim=-1))
+        y = (att @ v).transpose(1, 2).contiguous().view(B, T, C)
+        return self.resid_drop(self.proj(y))
+
+
+class Block(nn.Module):
+    def __init__(self, d_model, n_heads, d_ff, dropout, ctx):
+        super().__init__()
+        self.ln1, self.ln2 = nn.LayerNorm(d_model), nn.LayerNorm(d_model)
+        self.attn = CausalSelfAttention(d_model, n_heads, dropout, ctx)
+        self.ff = nn.Sequential(nn.Linear(d_model, d_ff), nn.GELU(),
+                                nn.Linear(d_ff, d_model), nn.Dropout(dropout))
+
+    def forward(self, x):
+        x = x + self.attn(self.ln1(x))   # residual 1
+        x = x + self.ff(self.ln2(x))     # residual 2
+        return x
+
+
+class TinyLM(nn.Module):
+    def __init__(self, vocab, ctx=128, d_model=128, n_heads=4, n_layers=2, d_ff=512, dropout=0.1):
+        super().__init__()
+        self.ctx = ctx
+        self.tok_emb = nn.Embedding(vocab, d_model)
+        self.pos_emb = nn.Embedding(ctx, d_model)
+        self.drop = nn.Dropout(dropout)
+        self.blocks = nn.ModuleList([Block(d_model, n_heads, d_ff, dropout, ctx) for _ in range(n_layers)])
+        self.ln_f = nn.LayerNorm(d_model)
+        self.head = nn.Linear(d_model, vocab, bias=False)
+        self.head.weight = self.tok_emb.weight          # weight tying
+        self.apply(self._init)
+
+    def _init(self, m):
+        if isinstance(m, (nn.Linear, nn.Embedding)):
+            nn.init.normal_(m.weight, mean=0.0, std=0.02)
+            if isinstance(m, nn.Linear) and m.bias is not None:
+                nn.init.zeros_(m.bias)
+
+    def forward(self, idx, targets=None, return_hidden=False):
+        B, T = idx.shape
+        pos = torch.arange(T, device=idx.device)
+        x = self.drop(self.tok_emb(idx) + self.pos_emb(pos))
+        for blk in self.blocks:
+            x = blk(x)
+        x = self.ln_f(x)                  # final-layer hidden states
+        if return_hidden:
+            return x
+        logits = self.head(x)
+        loss = None
+        if targets is not None:
+            loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1))
+        return logits, loss
+
+
+set_seed(SEED)
+model = TinyLM(tok.get_vocab_size()).to(device)
+n_params = sum(p.numel() for p in model.parameters())   # tied weights are counted once
+print(f"Parameters: {n_params:,}  (embedding weights tied with LM head)")
+RESULTS["n_params"] = n_params
+
+# ---- cell 6 ----
+BATCH, MAX_STEPS, EVAL_EVERY, LR = 16, 1000, 100, 3e-4
+optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.01)
+
+@torch.no_grad()
+def eval_loss(m, x, y, bs=64):
+    m.eval()
+    total, count = 0.0, 0
+    for i in range(0, len(x), bs):
+        xb, yb = x[i:i+bs].to(device), y[i:i+bs].to(device)
+        _, loss = m(xb, yb)
+        total += loss.item() * xb.numel(); count += xb.numel()
+    return total / count
+
+def batch_iter():
+    while True:
+        perm = torch.randperm(len(train_x))
+        for i in range(0, len(perm) - BATCH + 1, BATCH):
+            j = perm[i:i+BATCH]
+            yield train_x[j], train_y[j]
+
+set_seed(SEED)
+it = batch_iter()
+history = {"step": [], "train_loss": [], "val_loss": []}
+best_val, best_step, run_loss = float("inf"), 0, []
+t0 = time.time()
+
+for step in range(1, MAX_STEPS + 1):
+    model.train()
+    xb, yb = next(it)
+    _, loss = model(xb.to(device), yb.to(device))
+    optimizer.zero_grad(set_to_none=True)
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+    run_loss.append(loss.item())
+
+    if step % EVAL_EVERY == 0:
+        vl = eval_loss(model, val_x, val_y)
+        history["step"].append(step)
+        history["train_loss"].append(float(np.mean(run_loss))); run_loss = []
+        history["val_loss"].append(vl)
+        flag = ""
+        if vl < best_val:
+            best_val, best_step = vl, step
+            torch.save(model.state_dict(), "best_slm.pt")
+            flag = "  <- saved"
+        print(f"step {step:4d} | train loss {history['train_loss'][-1]:.3f} | val loss {vl:.3f} | val ppl {math.exp(vl):.1f}{flag}")
+
+train_time = time.time() - t0
+print(f"\nDone: {MAX_STEPS} steps in {train_time:.0f}s. Best val loss {best_val:.3f} at step {best_step}.")
+RESULTS.update(steps_completed=MAX_STEPS, best_step=best_step, best_val_loss=best_val,
+               best_val_ppl=math.exp(best_val), train_time_s=train_time)
+
+plt.figure(figsize=(6, 3.5))
+plt.plot(history["step"], history["train_loss"], marker="o", label="train")
+plt.plot(history["step"], history["val_loss"], marker="o", label="validation")
+plt.xlabel("optimizer step"); plt.ylabel("cross-entropy loss"); plt.legend(); plt.grid(alpha=.3)
+plt.title("WikiText-2 language-model training"); plt.show()
+
+# ---- cell 7 ----
+# Final LM evaluation: load the best checkpoint, run on the test split ONE time.
+model.load_state_dict(torch.load("best_slm.pt", map_location=device))
+test_loss = eval_loss(model, test_x, test_y)
+test_ppl = math.exp(test_loss)
+print(f"Test loss {test_loss:.4f} | Test perplexity {test_ppl:.2f}")
+RESULTS.update(test_loss=test_loss, test_ppl=test_ppl)
+
+# ---- cell 8 ----
+for p in model.parameters():
+    p.requires_grad_(False)
+model.eval()
+
+@torch.no_grad()
+def embed_texts(texts, hidden_fn, bs=64):
+    feats = []
+    for i in range(0, len(texts), bs):
+        ids = [e.ids[:CTX] for e in tok.encode_batch(list(texts[i:i+bs]))]
+        L = max(1, max(len(x) for x in ids))
+        inp = torch.full((len(ids), L), PAD_ID, dtype=torch.long)
+        mask = torch.zeros(len(ids), L)
+        for r, x in enumerate(ids):
+            if len(x):
+                inp[r, :len(x)] = torch.tensor(x); mask[r, :len(x)] = 1
+        h = hidden_fn(inp.to(device))                     # (B, L, d)
+        m = mask.to(device).unsqueeze(-1)
+        feats.append(((h * m).sum(1) / m.sum(1).clamp(min=1)).cpu().numpy())
+    return np.concatenate(feats)
+
+lm_hidden = lambda inp: model(inp, return_hidden=True)
+
+# Baseline B: random (untrained) embedding table, mean-pooled
+set_seed(SEED)
+rand_emb = nn.Embedding(tok.get_vocab_size(), 128).to(device)
+rand_hidden = lambda inp: rand_emb(inp)
+
+# ---- cell 9 ----
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline, make_union
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.model_selection import cross_val_score
+from sklearn.metrics import accuracy_score, f1_score, confusion_matrix, classification_report
+
+C_GRID = [0.001, 0.01, 0.1, 1, 10, 100]
+
+def feat_pipe(C):      # for the dense hidden-state / random-embedding features
+    return make_pipeline(StandardScaler(), LogisticRegression(C=C, max_iter=3000))
+
+def tfidf_pipe(C):     # word 1-2grams + char 2-5grams; IDF is fitted on the training data only
+    vec = make_union(TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True),
+                     TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), sublinear_tf=True))
+    return make_pipeline(vec, LogisticRegression(C=C, max_iter=3000))
+
+def select_C(builder, Xtr, ytr, Xval=None, yval=None):
+    # If a separate validation set exists, pick C on it. Otherwise use 5-fold CV inside the training set.
+    scores = {}
+    for C in C_GRID:
+        if Xval is not None:
+            scores[C] = builder(C).fit(Xtr, ytr).score(Xval, yval)
+        else:
+            scores[C] = cross_val_score(builder(C), Xtr, ytr, cv=5).mean()
+    best = max(scores, key=scores.get)
+    return best, scores
+
+def run_task(name, class_names, tr, va, te, select_on_val):
+    """tr/va/te = (texts, labels). Trains 3 classifiers and evaluates each ONCE on the evaluation set (te)."""
+    (Xtr, ytr), (Xva, yva), (Xte, yte) = tr, va, te
+    print(f"== {name}: embedding sentences ...")
+    feats = {
+        "lm":   {s: embed_texts(t, lm_hidden)   for s, (t, _) in zip(["tr", "va", "te"], [tr, va, te])},
+        "rand": {s: embed_texts(t, rand_hidden) for s, (t, _) in zip(["tr", "va", "te"], [tr, va, te])},
+    }
+    methods = {
+        "TF-IDF + LR (Baseline A)":          (tfidf_pipe, Xtr, Xva, Xte),
+        "Random embeddings + LR (Baseline B)": (feat_pipe, feats["rand"]["tr"], feats["rand"]["va"], feats["rand"]["te"]),
+        "Frozen Transformer + LR (Ours)":    (feat_pipe, feats["lm"]["tr"], feats["lm"]["va"], feats["lm"]["te"]),
+    }
+    out = {}
+    for mname, (builder, A, B, T) in methods.items():
+        bestC, _ = select_C(builder, A, ytr, B, yva) if select_on_val else select_C(builder, A, ytr)
+        clf = builder(bestC).fit(A, ytr)
+        pred = clf.predict(T)
+        out[mname] = dict(
+            C=bestC, acc=accuracy_score(yte, pred), macro_f1=f1_score(yte, pred, average="macro"),
+            cm=confusion_matrix(yte, pred),
+            report=classification_report(yte, pred, target_names=class_names, digits=3))
+        print(f"{mname:38s} C={bestC:<6} acc={out[mname]['acc']:.4f}  macro-F1={out[mname]['macro_f1']:.4f}")
+    RESULTS["tasks"][name] = out
+    return out
+
+def plot_cms(name, class_names):
+    res = RESULTS["tasks"][name]
+    fig, axes = plt.subplots(1, len(res), figsize=(5 * len(res), 4))
+    for ax, (mname, r) in zip(axes, res.items()):
+        ax.imshow(r["cm"], cmap="Blues")
+        ax.set_title(mname, fontsize=9)
+        ax.set_xticks(range(len(class_names))); ax.set_yticks(range(len(class_names)))
+        ax.set_xticklabels(class_names, rotation=45, ha="right"); ax.set_yticklabels(class_names)
+        ax.set_xlabel("predicted"); ax.set_ylabel("true")
+        for i in range(r["cm"].shape[0]):
+            for j in range(r["cm"].shape[1]):
+                ax.text(j, i, r["cm"][i, j], ha="center", va="center",
+                        color="white" if r["cm"][i, j] > r["cm"].max() / 2 else "black")
+    plt.suptitle(f"{name}: confusion matrices"); plt.tight_layout(); plt.show()
+
+# ---- cell 10 ----
+sst = load_dataset("glue", "sst2")
+rng = np.random.RandomState(SEED)
+sst_idx = rng.choice(len(sst["train"]), 2000, replace=False)
+sst_tr = sst["train"].select(sst_idx.tolist())
+sst_ev = sst["validation"]
+print("first 10 sampled train indices:", sst_idx[:10].tolist(), "| eval size:", len(sst_ev))
+RESULTS["sst2_sample_indices_first20"] = sst_idx[:20].tolist()
+
+sst_names = ["negative", "positive"]
+tr = (sst_tr["sentence"], np.array(sst_tr["label"]))
+ev = (sst_ev["sentence"], np.array(sst_ev["label"]))
+sst_res = run_task("SST-2", sst_names, tr, ev, ev, select_on_val=False)   # (va slot is unused when selecting by CV)
+plot_cms("SST-2", sst_names)
+
+# ---- cell 11 ----
+sst = load_dataset("nyu-mll/glue", "sst2")
+rng = np.random.RandomState(SEED)
+sst_idx = rng.choice(len(sst["train"]), 2000, replace=False)
+sst_tr = sst["train"].select(sst_idx.tolist())
+sst_ev = sst["validation"]
+print("first 10 sampled train indices:", sst_idx[:10].tolist(), "| eval size:", len(sst_ev))
+RESULTS["sst2_sample_indices_first20"] = sst_idx[:20].tolist()
+
+sst_names = ["negative", "positive"]
+tr = (sst_tr["sentence"], np.array(sst_tr["label"]))
+ev = (sst_ev["sentence"], np.array(sst_ev["label"]))
+sst_res = run_task("SST-2", sst_names, tr, ev, ev, select_on_val=False)   # (va slot is unused when selecting by CV)
+plot_cms("SST-2", sst_names)
+
+# ---- cell 12 ----
+ag = load_dataset("ag_news")
+ag_names = ["World", "Sports", "Business", "Sci/Tech"]
+
+def balanced_sample(labels, per_class, rng, exclude=()):
+    labels = np.array(labels); excl = set(exclude); picked = []
+    for c in range(4):
+        pool = [i for i in np.where(labels == c)[0] if i not in excl]
+        picked.extend(rng.choice(pool, per_class, replace=False).tolist())
+    return sorted(picked)
+
+rng = np.random.RandomState(SEED)
+ag_tr_idx = balanced_sample(ag["train"]["label"], 500, rng)
+ag_va_idx = balanced_sample(ag["train"]["label"], 100, rng, exclude=ag_tr_idx)
+ag_te_idx = balanced_sample(ag["test"]["label"], 250, rng)
+print("train/val/test sizes:", len(ag_tr_idx), len(ag_va_idx), len(ag_te_idx))
+print("overlap train/val:", len(set(ag_tr_idx) & set(ag_va_idx)))
+RESULTS["agnews_sample_indices_first20"] = {"train": ag_tr_idx[:20], "val": ag_va_idx[:20], "test": ag_te_idx[:20]}
+
+def pack(split, idx):
+    d = ag[split].select(idx)
+    return (d["text"], np.array(d["label"]))
+
+ag_res = run_task("AG News", ag_names, pack("train", ag_tr_idx), pack("train", ag_va_idx),
+                  pack("test", ag_te_idx), select_on_val=True)
+plot_cms("AG News", ag_names)
+print("\nPer-class precision / recall (Frozen Transformer):\n")
+print(ag_res["Frozen Transformer + LR (Ours)"]["report"])
+print("Per-class precision / recall (TF-IDF):\n")
+print(ag_res["TF-IDF + LR (Baseline A)"]["report"])
+
+# ---- cell 13 ----
+ag = load_dataset("fancyzhx/ag_news")
+ag_names = [
+
+# ---- cell 14 ----
+ag = load_dataset("fancyzhx/ag_news")
+ag_names = ["World", "Sports", "Business", "Sci/Tech"]
+
+def balanced_sample(labels, per_class, rng, exclude=()):
+    labels = np.array(labels); excl = set(exclude); picked = []
+    for c in range(4):
+        pool = [i for i in np.where(labels == c)[0] if i not in excl]
+        picked.extend(rng.choice(pool, per_class, replace=False).tolist())
+    return sorted(picked)
+
+rng = np.random.RandomState(SEED)
+ag_tr_idx = balanced_sample(ag["train"]["label"], 500, rng)
+ag_va_idx = balanced_sample(ag["train"]["label"], 100, rng, exclude=ag_tr_idx)
+ag_te_idx = balanced_sample(ag["test"]["label"], 250, rng)
+print("train/val/test sizes:", len(ag_tr_idx), len(ag_va_idx), len(ag_te_idx))
+print("overlap train/val:", len(set(ag_tr_idx) & set(ag_va_idx)))
+RESULTS["agnews_sample_indices_first20"] = {"train": ag_tr_idx[:20], "val": ag_va_idx[:20], "test": ag_te_idx[:20]}
+
+def pack(split, idx):
+    d = ag[split].select(idx)
+    return (d["text"], np.array(d["label"]))
+
+ag_res = run_task("AG News", ag_names, pack("train", ag_tr_idx), pack("train", ag_va_idx),
+                  pack("test", ag_te_idx), select_on_val=True)
+plot_cms("AG News", ag_names)
+print("\nPer-class precision / recall (Frozen Transformer):\n")
+print(ag_res["Frozen Transformer + LR (Ours)"]["report"])
+print("Per-class precision / recall (TF-IDF):\n")
+print(ag_res["TF-IDF + LR (Baseline A)"]["report"])
+
+# ---- cell 15 ----
+rows = []
+for task, res in RESULTS["tasks"].items():
+    for m, r in res.items():
+        rows.append({"Task": task, "Method": m, "C": r["C"],
+                     "Accuracy": round(r["acc"], 4), "Macro-F1": round(r["macro_f1"], 4)})
+summary = pd.DataFrame(rows)
+display(summary)
+print(f"\nLM test perplexity: {RESULTS['test_ppl']:.2f}  |  params: {RESULTS['n_params']:,}  |  hardware: {RESULTS['hardware']}")

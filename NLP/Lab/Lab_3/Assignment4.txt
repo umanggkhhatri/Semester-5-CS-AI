@@ -1,0 +1,240 @@
+
+
+    import numpy as np
+    import math
+    import re
+    import random
+
+Part A
+
+    corpus = [
+        "The cat sat on the mat",
+        "The dog sat on the log",
+        "The cat chased the dog",
+        "The dog chased the cat"
+    ]
+
+    # Task 1
+    def preprocess(text, stopwords=None):
+        text = text.lower()
+        text = re.sub(r'[^\w\s]', '', text)
+        tokens = text.split()
+        if stopwords:
+            tokens = [t for t in tokens if t not in stopwords]
+        return tokens
+
+    preprocessed_corpus = [preprocess(doc) for doc in corpus]
+
+    # Task 2
+    def build_vocabulary(documents):
+        v = set()
+        for doc in documents:
+            v.update(doc)
+        res = sorted(list(v))
+        wtoid = {word: idx for idx, word in enumerate(res)}
+        return res, wtoid
+
+    vocab, wtoid = build_vocabulary(preprocessed_corpus)
+
+    for word, idx in wtoid.items():
+        print(f"{word} -> {idx}")
+
+    cat -> 0
+    chased -> 1
+    dog -> 2
+    log -> 3
+    mat -> 4
+    on -> 5
+    sat -> 6
+    the -> 7
+
+    # Task 3
+    def compute_tf(document, v):
+        total = len(document)
+        tf_dict = {word: 0 for word in v}
+        for word in document:
+            tf_dict[word] += 1
+        return [tf_dict[word] / total for word in v]
+
+    tf_matrix = [compute_tf(doc, vocab) for doc in preprocessed_corpus]
+
+    print(f"{'Doc/Word':<10} " + " ".join([f"{w:<7}" for w in vocab]))
+    for i, tf_vec in enumerate(tf_matrix):
+        print(f"D{i+1:<9} " + " ".join([f"{val:<7.3f}" for val in tf_vec]))
+
+    Doc/Word   cat     chased  dog     log     mat     on      sat     the    
+    D1         0.167   0.000   0.000   0.000   0.167   0.167   0.167   0.333  
+    D2         0.000   0.000   0.167   0.167   0.000   0.167   0.167   0.333  
+    D3         0.200   0.200   0.200   0.000   0.000   0.000   0.000   0.400  
+    D4         0.200   0.200   0.200   0.000   0.000   0.000   0.000   0.400  
+
+    # Task 4
+    def compute_idf(documents, vocabulary):
+        N = len(documents)
+        idf_dict = {}
+        df_dict = {}
+        for word in vocabulary:
+            df = sum(1 for doc in documents if word in doc)
+            df_dict[word] = df
+            idf_dict[word] = math.log(N / df) if df > 0 else 0
+        return idf_dict, df_dict
+
+    idf_dict, df_dict = compute_idf(preprocessed_corpus, vocab)
+
+    print(f"{'Word':<10} | {'DF':<4} | {'IDF':<8}")
+    print("-" * 28)
+    for word in vocab:
+        print(f"{word:<10} | {df_dict[word]:<4} | {idf_dict[word]:<8.4f}")
+
+    Word       | DF   | IDF     
+    ----------------------------
+    cat        | 3    | 0.2877  
+    chased     | 2    | 0.6931  
+    dog        | 3    | 0.2877  
+    log        | 1    | 1.3863  
+    mat        | 1    | 1.3863  
+    on         | 2    | 0.6931  
+    sat        | 2    | 0.6931  
+    the        | 4    | 0.0000  
+
+    # Task 5
+    def compute_tfidf(tf_matrix, idf_dict, vocabulary):
+        res = []
+        for tf_vec in tf_matrix:
+            tfidf_vec = [tf_vec[i] * idf_dict[vocabulary[i]] for i in range(len(vocabulary))]
+            res.append(tfidf_vec)
+        return res
+
+    res = compute_tfidf(tf_matrix, idf_dict, vocab)
+
+    print(f"{'Doc/Word':<10} " + " ".join([f"{w:<7}" for w in vocab]))
+    for i, vec in enumerate(res):
+        print(f"D{i+1:<9} " + " ".join([f"{val:<7.3f}" for val in vec]))
+
+    Doc/Word   cat     chased  dog     log     mat     on      sat     the    
+    D1         0.048   0.000   0.000   0.000   0.231   0.116   0.116   0.000  
+    D2         0.000   0.000   0.048   0.231   0.000   0.116   0.116   0.000  
+    D3         0.058   0.139   0.058   0.000   0.000   0.000   0.000   0.000  
+    D4         0.058   0.139   0.058   0.000   0.000   0.000   0.000   0.000  
+
+    # Task 6
+    def cosine_similarity(v1, v2):
+        dot_product = sum(a * b for a, b in zip(v1, v2))
+        norm1 = math.sqrt(sum(a * a for a in v1))
+        norm2 = math.sqrt(sum(b * b for b in v2))
+        if norm1 == 0 or norm2 == 0: return 0.0
+        return dot_product / (norm1 * norm2)
+
+    sim_d1_d2 = cosine_similarity(res[0], res[1])
+    sim_d1_d3 = cosine_similarity(res[0], res[2])
+    sim_d3_d4 = cosine_similarity(res[2], res[3])
+
+    print(f"Cosine Similarity (D1, D2): {sim_d1_d2:.4f}")
+    print(f"Cosine Similarity (D1, D3): {sim_d1_d3:.4f}")
+    print(f"Cosine Similarity (D3, D4): {sim_d3_d4:.4f}")
+
+    Cosine Similarity (D1, D2): 0.3240
+    Cosine Similarity (D1, D3): 0.0598
+    Cosine Similarity (D3, D4): 1.0000
+
+Part B
+
+    # Task 7
+    def generate_training_pairs(tokens_list, window_size, vocabulary, num_neg=2):
+        pairs = []
+        vocab_words = list(vocabulary)
+        for tokens in tokens_list:
+            n = len(tokens)
+            for i, target in enumerate(tokens):
+                l = max(0, i - window_size)
+                r = min(n, i + window_size + 1)
+                for j in range(l, r):
+                    if i != j:
+                        context = tokens[j]
+                        negatives = []
+                        while len(negatives) < num_neg:
+                            neg = random.choice(vocab_words)
+                            if neg != target and neg != context:
+                                negatives.append(neg)
+                        pairs.append({"w": target, "c_pos": context, "c_neg": negatives})
+        return pairs
+
+    training_pairs = generate_training_pairs(preprocessed_corpus, window_size=1, vocabulary=vocab, num_neg=2)
+
+    # Task 8
+    def sigmoid(x):
+        x = max(min(x, 20), -20)
+        return 1 / (1 + math.exp(-x))
+
+    # Task 9
+    def train_skipgram(pairs, vocabulary, word_to_idx, embedding_dim, learning_rate, epochs):
+        V = len(vocabulary)
+        np.random.seed(42)
+        W = np.random.randn(V, embedding_dim) * 0.01
+        C = np.random.randn(V, embedding_dim) * 0.01
+
+        for epoch in range(epochs):
+            for pair in pairs:
+                t_idx = word_to_idx[pair["w"]]
+                c_pos_idx = word_to_idx[pair["c_pos"]]
+                neg_indices = [word_to_idx[n] for n in pair["c_neg"]]
+
+                w_t = W[t_idx]
+                c_pos = C[c_pos_idx]
+                pos_term = sigmoid(np.dot(c_pos, w_t)) - 1.0
+                dc_pos = pos_term * w_t
+                dw = pos_term * c_pos
+                dc_negs = []
+
+                for n_idx in neg_indices:
+                    c_neg = C[n_idx]
+                    neg_term = sigmoid(np.dot(c_neg, w_t))
+                    dw += neg_term * c_neg
+                    dc_negs.append(neg_term * w_t)
+
+                W[t_idx] -= learning_rate * dw
+                C[c_pos_idx] -= learning_rate * dc_pos
+                for i, n_idx in enumerate(neg_indices):
+                    C[n_idx] -= learning_rate * dc_negs[i]
+
+        return W, C
+
+    print("Training Skip-gram model for 500 epochs...")
+    W_emb, C_emb = train_skipgram(
+        pairs=training_pairs,
+        vocabulary=vocab,
+        word_to_idx=wtoid,
+        embedding_dim=5,
+        learning_rate=0.05,
+        epochs=500
+    )
+    print("Training complete.\n")
+
+    Training Skip-gram model for 500 epochs...
+    Training complete.
+
+Part C
+
+    # task 10
+    def word_similarity(word1, word2, embeddings, word_to_idx):
+        idx1 = word_to_idx[word1]
+        idx2 = word_to_idx[word2]
+        return cosine_similarity(embeddings[idx1], embeddings[idx2])
+
+    print("--- Task 10: Word Similarity Analysis ---")
+    test_pairs = [("cat", "dog"), ("cat", "mat"), ("dog", "log"), ("cat", "log"), ("sat", "chased")]
+
+    print(f"{'Word 1':<10} | {'Word 2':<10} | {'Cosine Similarity'}")
+    print("-" * 45)
+    for w1, w2 in test_pairs:
+        sim = word_similarity(w1, w2, W_emb, wtoid)
+        print(f"{w1:<10} | {w2:<10} | {sim:<.4f}")
+
+    --- Task 10: Word Similarity Analysis ---
+    Word 1     | Word 2     | Cosine Similarity
+    ---------------------------------------------
+    cat        | dog        | 0.4932
+    cat        | mat        | 0.7410
+    dog        | log        | 0.7206
+    cat        | log        | 0.9090
+    sat        | chased     | 0.1656

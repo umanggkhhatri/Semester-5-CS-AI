@@ -1,0 +1,7 @@
+2026-10-22 13:56:37,889 [INFO] Starting Best-Fit Seating Arrangement Orchestrator in [sparse] mode...
+2026-10-22 13:56:37,463 [INFO] Processing Day: Monday, Slot: Morning
+2026-10-22 13:56:37,464 [ERROR] Clash: roll 2301CS01 appears in CS201 and CS202
+2026-10-22 13:56:37,465 [WARNING] Skipping allocation for Monday - Morning due to detected student clashes.
+2026-10-22 13:56:37,465 [INFO] Processing Day: Monday, Slot: Evening
+2026-10-22 13:56:37,573 [INFO] Processing Day: Tuesday, Slot: Morning
+2026-10-22 13:56:37,738 [INFO] Seating arrangement completed for mode: sparse

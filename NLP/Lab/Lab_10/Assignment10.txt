@@ -1,0 +1,170 @@
+
+
+    import nltk
+    import time
+    from nltk.corpus import treebank
+    from nltk.grammar import induce_pcfg, Nonterminal
+    from nltk.parse import ViterbiParser
+
+
+    nltk.download('treebank', quiet=True)
+
+    def get_spans(tree, start=0):
+        """Recursively extracts constituent spans (Label, Start, End) from a tree."""
+        spans = []
+        end = start
+        for child in tree:
+            if isinstance(child, nltk.Tree):
+                child_spans, end = get_spans(child, end)
+                spans.extend(child_spans)
+            else:
+                end += 1
+        if isinstance(tree, nltk.Tree):
+            spans.append((tree.label(), start, end))
+        return spans, end
+
+    def evaluate_tree(predicted_tree, gold_tree):
+        """Calculates true positives, predicted count, and gold count for a single tree."""
+        pred_spans = set(get_spans(predicted_tree)[0])
+        gold_spans = set(get_spans(gold_tree)[0])
+        true_positives = len(pred_spans.intersection(gold_spans))
+        return true_positives, len(pred_spans), len(gold_spans)
+
+    def replace_unk_in_tree(tree, vocab):
+        """Replaces out-of-vocabulary leaves in a tree with 'UNK'."""
+        if isinstance(tree, str):
+            return tree if tree in vocab else "UNK"
+
+        new_children = [replace_unk_in_tree(child, vocab) for child in tree]
+        return nltk.Tree(tree.label(), new_children)
+
+    def run_experiment(train_trees, eval_trees, use_unk=False, max_len=None, exp_name=""):
+        print(f"Running {exp_name}...")
+
+
+        vocab = set()
+        if use_unk:
+            word_freqs = nltk.FreqDist(treebank.words())
+            vocab = {w for w, freq in word_freqs.items() if freq > 1}
+            processed_train = [replace_unk_in_tree(t, vocab) for t in train_trees]
+        else:
+            processed_train = train_trees
+
+        productions = []
+        for tree in processed_train:
+            tree.collapse_unary(collapsePOS=False)
+            tree.chomsky_normal_form(horzMarkov=2)
+            productions.extend(tree.productions())
+
+        grammar = induce_pcfg(Nonterminal('S'), productions)
+        parser = ViterbiParser(grammar)
+
+
+        if max_len:
+            eval_trees = [t for t in eval_trees if len(t.leaves()) <= max_len]
+
+
+        total_tp, total_pred, total_gold = 0, 0, 0
+        parsed_count = 0
+        start_time = time.time()
+
+
+        eval_subset = eval_trees[:10]
+
+        for gold_tree in eval_subset:
+            sentence = gold_tree.leaves()
+
+
+            if use_unk:
+                sentence = [word if word in vocab else "UNK" for word in sentence]
+                gold_tree = replace_unk_in_tree(gold_tree, vocab)
+
+            try:
+                parses = list(parser.parse(sentence))
+                if parses:
+                    predicted_tree = parses[0]
+                    tp, pred, gold = evaluate_tree(predicted_tree, gold_tree)
+                    total_tp += tp
+                    total_pred += pred
+                    total_gold += gold
+                    parsed_count += 1
+            except Exception:
+                pass
+
+        end_time = time.time()
+
+        coverage = (parsed_count / len(eval_subset)) * 100 if eval_subset else 0
+        precision = (total_tp / total_pred) * 100 if total_pred > 0 else 0
+        recall = (total_tp / total_gold) * 100 if total_gold > 0 else 0
+        f1 = (2 * precision * recall) / (precision + recall) if (precision + recall) > 0 else 0
+        avg_time = ((end_time - start_time) / len(eval_subset)) * 1000 if eval_subset else 0
+
+        return {
+            "Coverage (%)": f"{coverage:.2f}",
+            "Precision (%)": f"{precision:.2f}",
+            "Recall (%)": f"{recall:.2f}",
+            "F1-score (%)": f"{f1:.2f}",
+            "Avg Time (ms)": f"{avg_time:.2f}"
+        }
+    def main():
+
+        parsed_sents = treebank.parsed_sents()
+        n = len(parsed_sents)
+        train_end = int(0.8 * n)
+        val_end = int(0.9 * n)
+
+        train_trees = parsed_sents[:train_end]
+        val_trees = parsed_sents[train_end:val_end]
+        test_trees = parsed_sents[val_end:]
+
+        print(f"Total Sentences: {n}")
+        print(f"Train: {len(train_trees)}, Val: {len(val_trees)}, Test: {len(test_trees)}\n")
+
+
+        results = {}
+        results["E1"] = run_experiment(train_trees, val_trees, use_unk=False, max_len=10, exp_name="E1 (Baseline)")
+        results["E2"] = run_experiment(train_trees, val_trees, use_unk=True, max_len=10, exp_name="E2 (With UNK handling)")
+        results["E3"] = run_experiment(train_trees, val_trees, use_unk=True, max_len=10, exp_name="E3 (Sentence length <= 10)")
+
+        metrics = ["Coverage (%)", "Precision (%)", "Recall (%)", "F1-score (%)", "Avg Time (ms)"]
+
+        output_text = "Assignment 10: PCFG Evaluation Results\n"
+        output_text += "-"*55 + "\n"
+        output_text += f"{'Metric':<25} | {'E1':<8} | {'E2':<8} | {'E3':<8}\n"
+        output_text += "-"*55 + "\n"
+
+        for metric in metrics:
+            e1_val = results["E1"][metric]
+            e2_val = results["E2"][metric]
+            e3_val = results["E3"][metric]
+            output_text += f"{metric:<25} | {e1_val:<8} | {e2_val:<8} | {e3_val:<8}\n"
+
+        output_text += "-"*55 + "\n"
+        print("\n" + output_text)
+
+        with open("Assignment10.txt", "w") as f:
+            f.write(output_text)
+        print("Results successfully written to Assignment10.txt")
+
+    if __name__ == "__main__":
+        main()
+
+    Total Sentences: 3914
+    Train: 3131, Val: 391, Test: 392
+
+    Running E1 (Baseline)...
+    Running E2 (With UNK handling)...
+    Running E3 (Sentence length <= 10)...
+
+    Assignment 10: PCFG Evaluation Results
+    -------------------------------------------------------
+    Metric                    | E1       | E2       | E3      
+    -------------------------------------------------------
+    Coverage (%)              | 40.00    | 50.00    | 50.00   
+    Precision (%)             | 70.91    | 72.46    | 72.46   
+    Recall (%)                | 81.25    | 83.33    | 83.33   
+    F1-score (%)              | 75.73    | 77.52    | 77.52   
+    Avg Time (ms)             | 1336.73  | 1450.98  | 1333.00 
+    -------------------------------------------------------
+
+    Results successfully written to Assignment10.txt

@@ -1,0 +1,247 @@
+
+
+    import pandas as pd
+    import numpy as np
+    import time
+    import matplotlib.pyplot as plt
+    from sklearn.model_selection import train_test_split
+    from tensorflow.keras.preprocessing.text import Tokenizer
+    from tensorflow.keras.preprocessing.sequence import pad_sequences
+    from tensorflow.keras.models import Sequential
+    from tensorflow.keras.layers import Embedding, Flatten, Dense, SimpleRNN, LSTM
+    from tensorflow.keras.callbacks import EarlyStopping
+
+    df = pd.read_csv('IMDB Dataset.csv')
+    df['sentiment'] = df['sentiment'].apply(lambda x: 1 if x == 'positive' else 0)
+    X_train_text, X_test_text, y_train, y_test = train_test_split(
+        df['review'], df['sentiment'], test_size=0.2, random_state=42
+    )
+
+    vocab_size = 10000
+    max_length = 150
+    trunc_type = 'post'
+    padding_type = 'post'
+    oov_tok = "<OOV>"
+
+    print("Tokenizing and padding texts...")
+    tokenizer = Tokenizer(num_words=vocab_size, oov_token=oov_tok)
+    tokenizer.fit_on_texts(X_train_text)
+
+    X_train_seq = tokenizer.texts_to_sequences(X_train_text)
+    X_test_seq = tokenizer.texts_to_sequences(X_test_text)
+    X_train = pad_sequences(X_train_seq, maxlen=max_length, padding=padding_type, truncating=trunc_type)
+    X_test = pad_sequences(X_test_seq, maxlen=max_length, padding=padding_type, truncating=trunc_type)
+    y_train = np.array(y_train)
+    y_test = np.array(y_test)
+
+    print(f"Training data shape: {X_train.shape}")
+    print(f"Testing data shape: {X_test.shape}")
+
+    Tokenizing and padding texts...
+    Training data shape: (40000, 150)
+    Testing data shape: (10000, 150)
+
+Task 1
+
+    embedding_dim = 32
+
+    model_nn = Sequential([
+        Embedding(input_dim=vocab_size, output_dim=embedding_dim, input_length=max_length),
+        Flatten(),
+        Dense(16, activation='relu'),
+        Dense(1, activation='sigmoid')
+    ])
+
+    model_nn.compile(loss='binary_crossentropy', optimizer='adam', metrics=['accuracy'])
+    model_nn.summary()
+
+    print("Training...")
+    start_time = time.time()
+    history_nn = model_nn.fit(X_train, y_train, epochs=3, batch_size=128, validation_data=(X_test, y_test), verbose=1)
+    nn_time = time.time() - start_time
+
+    nn_loss, nn_acc = model_nn.evaluate(X_test, y_test, verbose=0)
+    print(f"Baseline NN - Accuracy: {nn_acc:.4f} | Training Time: {nn_time:.2f} seconds")
+
+    /usr/local/lib/python3.13/dist-packages/keras/src/layers/core/embedding.py:100: UserWarning: Argument `input_length` is deprecated. Just remove it.
+      warnings.warn(
+
+    Model: "sequential"
+
+    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+    ┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+    ┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+    │ embedding (Embedding)           │ ?                      │   0 (unbuilt) │
+    ├─────────────────────────────────┼────────────────────────┼───────────────┤
+    │ flatten (Flatten)               │ ?                      │   0 (unbuilt) │
+    ├─────────────────────────────────┼────────────────────────┼───────────────┤
+    │ dense (Dense)                   │ ?                      │   0 (unbuilt) │
+    ├─────────────────────────────────┼────────────────────────┼───────────────┤
+    │ dense_1 (Dense)                 │ ?                      │   0 (unbuilt) │
+    └─────────────────────────────────┴────────────────────────┴───────────────┘
+
+     Total params: 0 (0.00 B)
+
+     Trainable params: 0 (0.00 B)
+
+     Non-trainable params: 0 (0.00 B)
+
+    Training...
+    Epoch 1/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 8s 18ms/step - accuracy: 0.7544 - loss: 0.4742 - val_accuracy: 0.8541 - val_loss: 0.3365
+    Epoch 2/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 9s 15ms/step - accuracy: 0.9048 - loss: 0.2406 - val_accuracy: 0.8500 - val_loss: 0.3447
+    Epoch 3/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 5s 15ms/step - accuracy: 0.9723 - loss: 0.1001 - val_accuracy: 0.8447 - val_loss: 0.4025
+    Baseline NN - Accuracy: 0.8447 | Training Time: 21.76 seconds
+
+Task 2
+
+    def build_train_rnn(units):
+        model = Sequential([
+            Embedding(input_dim=vocab_size, output_dim=embedding_dim, input_length=max_length),
+            SimpleRNN(units),
+            Dense(1, activation='sigmoid')
+        ])
+        model.compile(loss='binary_crossentropy', optimizer='adam', metrics=['accuracy'])
+
+        print(f"\nTraining SimpleRNN with {units} units...")
+        start_time = time.time()
+        history = model.fit(X_train, y_train, epochs=3, batch_size=128, validation_data=(X_test, y_test), verbose=1)
+        train_time = time.time() - start_time
+
+        loss, acc = model.evaluate(X_test, y_test, verbose=0)
+        return history, train_time, acc
+
+    hist_rnn32, time_rnn32, acc_rnn32 = build_train_rnn(32)
+    hist_rnn64, time_rnn64, acc_rnn64 = build_train_rnn(64)
+    print("\n--- RNN Comparison ---")
+    print(f"RNN (32 units) -> Accuracy: {acc_rnn32:.4f} | Time: {time_rnn32:.2f} sec")
+    print(f"RNN (64 units) -> Accuracy: {acc_rnn64:.4f} | Time: {time_rnn64:.2f} sec")
+
+
+    Training SimpleRNN with 32 units...
+    Epoch 1/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 16s 47ms/step - accuracy: 0.5063 - loss: 0.6939 - val_accuracy: 0.5090 - val_loss: 0.6928
+    Epoch 2/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 15s 48ms/step - accuracy: 0.5907 - loss: 0.6683 - val_accuracy: 0.5653 - val_loss: 0.6856
+    Epoch 3/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 15s 49ms/step - accuracy: 0.6989 - loss: 0.5535 - val_accuracy: 0.5231 - val_loss: 0.7867
+
+    Training SimpleRNN with 64 units...
+    Epoch 1/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 22s 64ms/step - accuracy: 0.5210 - loss: 0.6918 - val_accuracy: 0.6856 - val_loss: 0.6362
+    Epoch 2/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 19s 59ms/step - accuracy: 0.5766 - loss: 0.6787 - val_accuracy: 0.5315 - val_loss: 0.6909
+    Epoch 3/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 18s 59ms/step - accuracy: 0.6038 - loss: 0.6662 - val_accuracy: 0.5339 - val_loss: 0.6927
+
+    --- RNN Comparison ---
+    RNN (32 units) -> Accuracy: 0.5231 | Time: 46.94 sec
+    RNN (64 units) -> Accuracy: 0.5339 | Time: 59.24 sec
+
+    plt.figure(figsize=(12, 5))
+
+    plt.subplot(1, 2, 1)
+    plt.plot(hist_rnn32.history['accuracy'], label='RNN 32 Train Acc', linestyle='--')
+    plt.plot(hist_rnn32.history['val_accuracy'], label='RNN 32 Val Acc')
+    plt.plot(hist_rnn64.history['accuracy'], label='RNN 64 Train Acc', linestyle='--')
+    plt.plot(hist_rnn64.history['val_accuracy'], label='RNN 64 Val Acc')
+    plt.title('RNN Accuracy Comparison')
+    plt.xlabel('Epochs')
+    plt.ylabel('Accuracy')
+    plt.legend()
+
+    plt.subplot(1, 2, 2)
+    plt.plot(hist_rnn32.history['loss'], label='RNN 32 Train Loss', linestyle='--')
+    plt.plot(hist_rnn32.history['val_loss'], label='RNN 32 Val Loss')
+    plt.plot(hist_rnn64.history['loss'], label='RNN 64 Train Loss', linestyle='--')
+    plt.plot(hist_rnn64.history['val_loss'], label='RNN 64 Val Loss')
+    plt.title('RNN Loss Comparison')
+    plt.xlabel('Epochs')
+    plt.ylabel('Loss')
+    plt.legend()
+
+    plt.tight_layout()
+    plt.show()
+
+[]
+
+Task 3
+
+    def build_train_lstm(units):
+        model = Sequential([
+            Embedding(input_dim=vocab_size, output_dim=embedding_dim, input_length=max_length),
+            LSTM(units),
+            Dense(1, activation='sigmoid')
+        ])
+        model.compile(loss='binary_crossentropy', optimizer='adam', metrics=['accuracy'])
+
+        print(f"\nTraining LSTM with {units} units...")
+        start_time = time.time()
+        history = model.fit(X_train, y_train, epochs=3, batch_size=128, validation_data=(X_test, y_test), verbose=1)
+        train_time = time.time() - start_time
+
+        loss, acc = model.evaluate(X_test, y_test, verbose=0)
+        return model, history, train_time, acc
+
+    _, hist_lstm64, time_lstm64, acc_lstm64 = build_train_lstm(64)
+    model_lstm128, hist_lstm128, time_lstm128, acc_lstm128 = build_train_lstm(128)
+
+
+    Training LSTM with 64 units...
+    Epoch 1/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 64s 199ms/step - accuracy: 0.6988 - loss: 0.5739 - val_accuracy: 0.8215 - val_loss: 0.4329
+    Epoch 2/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 62s 198ms/step - accuracy: 0.7600 - loss: 0.5186 - val_accuracy: 0.6037 - val_loss: 0.6329
+    Epoch 3/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 63s 201ms/step - accuracy: 0.8173 - loss: 0.4159 - val_accuracy: 0.8462 - val_loss: 0.3740
+
+    Training LSTM with 128 units...
+    Epoch 1/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 128s 402ms/step - accuracy: 0.7012 - loss: 0.5716 - val_accuracy: 0.8349 - val_loss: 0.4064
+    Epoch 2/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 123s 392ms/step - accuracy: 0.7475 - loss: 0.5407 - val_accuracy: 0.6747 - val_loss: 0.6196
+    Epoch 3/3
+    313/313 ━━━━━━━━━━━━━━━━━━━━ 152s 424ms/step - accuracy: 0.7125 - loss: 0.5899 - val_accuracy: 0.7044 - val_loss: 0.5944
+
+    print("\nOVERALL COMPARISON")
+    print(f"1. Baseline NN    | Acc: {nn_acc:.4f} | Time: {nn_time:.2f}s")
+    print(f"2. SimpleRNN (32) | Acc: {acc_rnn32:.4f} | Time: {time_rnn32:.2f}s")
+    print(f"3. SimpleRNN (64) | Acc: {acc_rnn64:.4f} | Time: {time_rnn64:.2f}s")
+    print(f"4. LSTM (64)      | Acc: {acc_lstm64:.4f} | Time: {time_lstm64:.2f}s")
+    print(f"5. LSTM (128)     | Acc: {acc_lstm128:.4f} | Time: {time_lstm128:.2f}s")
+
+
+    OVERALL COMPARISON
+    1. Baseline NN    | Acc: 0.8447 | Time: 21.76s
+    2. SimpleRNN (32) | Acc: 0.5231 | Time: 46.94s
+    3. SimpleRNN (64) | Acc: 0.5339 | Time: 59.24s
+    4. LSTM (64)      | Acc: 0.8462 | Time: 189.36s
+    5. LSTM (128)     | Acc: 0.7044 | Time: 402.62s
+
+    samples = [
+        "This movie was fantastic!",
+        "The plot was boring and predictable."
+    ]
+
+    sample_seq = tokenizer.texts_to_sequences(samples)
+    sample_padded = pad_sequences(sample_seq, maxlen=max_length, padding=padding_type, truncating=trunc_type)
+
+    predictions = model_lstm128.predict(sample_padded)
+
+    print("Model Predictions \n")
+    for i, review in enumerate(samples):
+        score = predictions[i][0]
+        sentiment = "Positive" if score >= 0.5 else "Negative"
+        print(f"Review: '{review}'")
+        print(f"Confidence Score: {score:.4f} --> Predicted Sentiment: {sentiment}\n")
+
+    1/1 ━━━━━━━━━━━━━━━━━━━━ 0s 192ms/step
+    Model Predictions 
+
+    Review: 'This movie was fantastic!'
+    Confidence Score: 0.7738 --> Predicted Sentiment: Positive
+
+    Review: 'The plot was boring and predictable.'
+    Confidence Score: 0.2948 --> Predicted Sentiment: Negative

@@ -1,0 +1,207 @@
+
+
+Assignment 5
+
+Name : Umang Khatri
+Roll No. 2403AI03
+
+Task 1
+
+    import pandas as pd
+    import numpy as np
+    import re
+    from sklearn.model_selection import train_test_split
+
+    df = pd.read_csv("spam.csv", encoding='latin-1', usecols=[0, 1])
+    df.columns = ['label', 'text']
+    df['label'] = df['label'].map({'ham': 0, 'spam': 1})
+    df['text'] = df['text'].str.lower().apply(lambda x: re.sub(r'\s+', ' ', str(x)).strip())
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        df['text'], df['label'], test_size=0.2, stratify=df['label'], random_state=42
+    )
+    print(f"Data Loaded and Split.\nTrain shape: {X_train.shape}, Test shape: {X_test.shape}")
+
+    Data Loaded and Split.
+    Train shape: (4457,), Test shape: (1115,)
+
+    df.head(10)
+
+    {"summary":"{\n  \"name\": \"df\",\n  \"rows\": 5572,\n  \"fields\": [\n    {\n      \"column\": \"label\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 0,\n        \"min\": 0,\n        \"max\": 1,\n        \"num_unique_values\": 2,\n        \"samples\": [\n          1,\n          0\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"text\",\n      \"properties\": {\n        \"dtype\": \"string\",\n        \"num_unique_values\": 5157,\n        \"samples\": [\n          \"gonna let me know cos comes bak from holiday that day. is coming. don't4get2text me number.\",\n          \"got meh... when?\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    }\n  ]\n}","type":"dataframe","variable_name":"df"}
+
+Task 2
+
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    vectorizers = {
+        'Unigram': TfidfVectorizer(ngram_range=(1, 1), min_df=2, max_df=0.95, max_features=20000),
+        'Bigram': TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.95, max_features=20000),
+        'Trigram': TfidfVectorizer(ngram_range=(1, 3), min_df=2, max_df=0.95, max_features=20000),
+        'Unigram_Without_Stopwords': TfidfVectorizer(ngram_range=(1, 1), min_df=2, max_df=0.95, max_features=20000, stop_words = 'english'),
+        'Bigram_Without_Stopwords': TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.95, max_features=20000, stop_words = 'english'),
+        'Trigram_Without_Stopwords': TfidfVectorizer(ngram_range=(1, 3), min_df=2, max_df=0.95, max_features=20000, stop_words = 'english')
+    }
+
+    X_train_features = {}
+    X_test_features = {}
+
+    for name, vec in vectorizers.items():
+        X_train_features[name] = vec.fit_transform(X_train)
+        X_test_features[name] = vec.transform(X_test)
+
+    print("TF-IDF Feature sets successfully created.")
+
+    TF-IDF Feature sets successfully created.
+
+    X_train_features
+
+    {'Unigram': <Compressed Sparse Row sparse matrix of dtype 'float64'
+     	with 54938 stored elements and shape (4457, 3641)>,
+     'Bigram': <Compressed Sparse Row sparse matrix of dtype 'float64'
+     	with 87209 stored elements and shape (4457, 12128)>,
+     'Trigram': <Compressed Sparse Row sparse matrix of dtype 'float64'
+     	with 103411 stored elements and shape (4457, 18059)>,
+     'Unigram_Without_Stopwords': <Compressed Sparse Row sparse matrix of dtype 'float64'
+     	with 30646 stored elements and shape (4457, 3401)>,
+     'Bigram_Without_Stopwords': <Compressed Sparse Row sparse matrix of dtype 'float64'
+     	with 42483 stored elements and shape (4457, 7411)>,
+     'Trigram_Without_Stopwords': <Compressed Sparse Row sparse matrix of dtype 'float64'
+     	with 49919 stored elements and shape (4457, 10242)>}
+
+Task 3
+
+    from sklearn.naive_bayes import MultinomialNB
+    from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
+    import time
+    import tracemalloc
+
+    results = []
+
+    print("Multinomial Naive Bayes Evaluation")
+    for feat_name, X_train_vec in X_train_features.items():
+        X_test_vec = X_test_features[feat_name]
+        nb = MultinomialNB()
+
+        tracemalloc.start()
+        start_time = time.time()
+
+        nb.fit(X_train_vec, y_train)
+
+        train_time = time.time() - start_time
+        _, peak_memory = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+
+        y_pred = nb.predict(X_test_vec)
+        acc = accuracy_score(y_test, y_pred)
+        prec = precision_score(y_test, y_pred)
+        rec = recall_score(y_test, y_pred)
+        f1 = f1_score(y_test, y_pred)
+        cm = confusion_matrix(y_test, y_pred)
+
+        results.append({
+            'Model': 'MultinomialNB',
+            'Feature': feat_name,
+            'Accuracy': acc,
+            'Precision': prec,
+            'Recall': rec,
+            'F1': f1,
+            'Train_Time(s)': train_time
+        })
+
+        print(f"\nFeature Set: {feat_name}")
+        print(f"Confusion Matrix:\n{cm}")
+        print(f"Memory Footprint (Peak): {peak_memory / 10**6:.4f} MB")
+
+    Multinomial Naive Bayes Evaluation
+
+    Feature Set: Unigram
+    Confusion Matrix:
+    [[966   0]
+     [ 34 115]]
+    Memory Footprint (Peak): 0.3696 MB
+
+    Feature Set: Bigram
+    Confusion Matrix:
+    [[966   0]
+     [ 44 105]]
+    Memory Footprint (Peak): 0.9171 MB
+
+    Feature Set: Trigram
+    Confusion Matrix:
+    [[966   0]
+     [ 50  99]]
+    Memory Footprint (Peak): 1.2967 MB
+
+    Feature Set: Unigram_Without_Stopwords
+    Confusion Matrix:
+    [[965   1]
+     [ 28 121]]
+    Memory Footprint (Peak): 0.3475 MB
+
+    Feature Set: Bigram_Without_Stopwords
+    Confusion Matrix:
+    [[966   0]
+     [ 34 115]]
+    Memory Footprint (Peak): 0.6152 MB
+
+    Feature Set: Trigram_Without_Stopwords
+    Confusion Matrix:
+    [[966   0]
+     [ 39 110]]
+    Memory Footprint (Peak): 0.7964 MB
+
+Task 4
+
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import GridSearchCV
+
+    param_grid = {'C': [0.01, 0.1, 1, 10]}
+
+    print("\nLogistic Regression Grid Search Evaluation")
+    for feat_name, X_train_vec in X_train_features.items():
+        X_test_vec = X_test_features[feat_name]
+
+        lr = LogisticRegression(solver='liblinear', random_state=42)
+        grid = GridSearchCV(lr, param_grid, cv=5, scoring='f1', n_jobs=-1)
+
+        start_time = time.time()
+
+        grid.fit(X_train_vec, y_train)
+
+        train_time = time.time() - start_time
+
+        best_lr = grid.best_estimator_
+        y_pred = best_lr.predict(X_test_vec)
+
+        acc = accuracy_score(y_test, y_pred)
+        prec = precision_score(y_test, y_pred)
+        rec = recall_score(y_test, y_pred)
+        f1 = f1_score(y_test, y_pred)
+
+        results.append({
+            'Model': 'LogisticRegression',
+            'Feature': feat_name,
+            'Accuracy': acc,
+            'Precision': prec,
+            'Recall': rec,
+            'F1': f1,
+            'Train_Time(s)': train_time
+        })
+        print(f"Processed {feat_name}. Best C: {grid.best_params_['C']}")
+
+
+    Logistic Regression Grid Search Evaluation
+    Processed Unigram. Best C: 10
+    Processed Bigram. Best C: 10
+    Processed Trigram. Best C: 10
+    Processed Unigram_Without_Stopwords. Best C: 10
+    Processed Bigram_Without_Stopwords. Best C: 10
+    Processed Trigram_Without_Stopwords. Best C: 10
+
+Task 5
+
+    res = pd.DataFrame(results)
+
+    res
+
+    {"summary":"{\n  \"name\": \"res\",\n  \"rows\": 12,\n  \"fields\": [\n    {\n      \"column\": \"Model\",\n      \"properties\": {\n        \"dtype\": \"category\",\n        \"num_unique_values\": 2,\n        \"samples\": [\n          \"LogisticRegression\",\n          \"MultinomialNB\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"Feature\",\n      \"properties\": {\n        \"dtype\": \"string\",\n        \"num_unique_values\": 6,\n        \"samples\": [\n          \"Unigram\",\n          \"Bigram\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"Accuracy\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 0.010077826673066628,\n        \"min\": 0.9551569506726457,\n        \"max\": 0.9865470852017937,\n        \"num_unique_values\": 9,\n        \"samples\": [\n          0.9865470852017937,\n          0.9605381165919282\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"Precision\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 0.006878421100455109,\n        \"min\": 0.9846153846153847,\n        \"max\": 1.0,\n        \"num_unique_values\": 6,\n        \"samples\": [\n          1.0,\n          0.9918032786885246\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"Recall\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 0.08006948621106613,\n        \"min\": 0.6644295302013423,\n        \"max\": 0.9060402684563759,\n        \"num_unique_values\": 9,\n        \"samples\": [\n          0.9060402684563759,\n          0.7046979865771812\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"F1\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 0.047707192575547175,\n        \"min\": 0.7983870967741935,\n        \"max\": 0.9473684210526315,\n        \"num_unique_values\": 9,\n        \"samples\": [\n          0.9473684210526315,\n          0.8267716535433071\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"Train_Time(s)\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 0.679269940767981,\n        \"min\": 0.0037152767181396484,\n        \"max\": 2.4306938648223877,\n        \"num_unique_values\": 12,\n        \"samples\": [\n          0.21386218070983887,\n          0.22495031356811523\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    }\n  ]\n}","type":"dataframe","variable_name":"res"}

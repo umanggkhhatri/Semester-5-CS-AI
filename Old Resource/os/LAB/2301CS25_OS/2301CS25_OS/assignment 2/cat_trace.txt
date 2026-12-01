@@ -1,0 +1,54 @@
+5911  execve("/usr/bin/cat", ["cat", "/etc/passwd"], 0x7ffde9569d80 /* 45 vars */) = 0
+5911  brk(NULL)                         = 0x5a76d292e000
+5911  arch_prctl(0x3001 /* ARCH_??? */, 0x7ffc1e74d7d0) = -1 EINVAL (Invalid argument)
+5911  mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x72eb89b6a000
+5911  access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+5911  openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+5911  newfstatat(3, "", {st_mode=S_IFREG|0644, st_size=99180, ...}, AT_EMPTY_PATH) = 0
+5911  mmap(NULL, 99180, PROT_READ, MAP_PRIVATE, 3, 0) = 0x72eb89b51000
+5911  close(3)                          = 0
+5911  openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+5911  read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0P\237\2\0\0\0\0\0"..., 832) = 832
+5911  pread64(3, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0"..., 784, 64) = 784
+5911  pread64(3, "\4\0\0\0 \0\0\0\5\0\0\0GNU\0\2\0\0\300\4\0\0\0\3\0\0\0\0\0\0\0"..., 48, 848) = 48
+5911  pread64(3, "\4\0\0\0\24\0\0\0\3\0\0\0GNU\0\325\31p\226\367\t\200\30)\261\30\257\33|\366c"..., 68, 896) = 68
+5911  newfstatat(3, "", {st_mode=S_IFREG|0755, st_size=2220400, ...}, AT_EMPTY_PATH) = 0
+5911  pread64(3, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0"..., 784, 64) = 784
+5911  mmap(NULL, 2264656, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3, 0) = 0x72eb89800000
+5911  mprotect(0x72eb89828000, 2023424, PROT_NONE) = 0
+5911  mmap(0x72eb89828000, 1658880, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x28000) = 0x72eb89828000
+5911  mmap(0x72eb899bd000, 360448, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x1bd000) = 0x72eb899bd000
+5911  mmap(0x72eb89a16000, 24576, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3, 0x215000) = 0x72eb89a16000
+5911  mmap(0x72eb89a1c000, 52816, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x72eb89a1c000
+5911  close(3)                          = 0
+5911  mmap(NULL, 12288, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x72eb89b4e000
+5911  arch_prctl(ARCH_SET_FS, 0x72eb89b4e740) = 0
+5911  set_tid_address(0x72eb89b4ea10)   = 5911
+5911  set_robust_list(0x72eb89b4ea20, 24) = 0
+5911  rseq(0x72eb89b4f0e0, 0x20, 0, 0x53053053) = 0
+5911  mprotect(0x72eb89a16000, 16384, PROT_READ) = 0
+5911  mprotect(0x5a7697ea6000, 4096, PROT_READ) = 0
+5911  mprotect(0x72eb89ba4000, 8192, PROT_READ) = 0
+5911  prlimit64(0, RLIMIT_STACK, NULL, {rlim_cur=8192*1024, rlim_max=RLIM64_INFINITY}) = 0
+5911  munmap(0x72eb89b51000, 99180)     = 0
+5911  openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+5911  newfstatat(3, "", {st_mode=S_IFREG|0644, st_size=5712208, ...}, AT_EMPTY_PATH) = 0
+5911  mmap(NULL, 5712208, PROT_READ, MAP_PRIVATE, 3, 0) = 0x72eb89200000
+5911  close(3)                          = 0
+5911  getrandom("\x16\x61\x18\xbd\x5f\x45\xe5\x1a", 8, GRND_NONBLOCK) = 8
+5911  brk(NULL)                         = 0x5a76d292e000
+5911  brk(0x5a76d294f000)               = 0x5a76d294f000
+5911  newfstatat(1, "", {st_mode=S_IFCHR|0620, st_rdev=makedev(0x88, 0), ...}, AT_EMPTY_PATH) = 0
+5911  openat(AT_FDCWD, "/etc/passwd", O_RDONLY) = 3
+5911  newfstatat(3, "", {st_mode=S_IFREG|0644, st_size=3340, ...}, AT_EMPTY_PATH) = 0
+5911  fadvise64(3, 0, 0, POSIX_FADV_SEQUENTIAL) = 0
+5911  mmap(NULL, 139264, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x72eb89b2c000
+5911  read(3, "root:x:0:0:root:/root:/bin/bash\n"..., 131072) = 3340
+5911  write(1, "root:x:0:0:root:/root:/bin/bash\n"..., 3340) = 3340
+5911  read(3, "", 131072)               = 0
+5911  munmap(0x72eb89b2c000, 139264)    = 0
+5911  close(3)                          = 0
+5911  close(1)                          = 0
+5911  close(2)                          = 0
+5911  exit_group(0)                     = ?
+5911  +++ exited with 0 +++

@@ -1,0 +1,1 @@
+flex latex.l && gcc -c lex.yy.c && g++ -c procltx1.cpp && g++ lex.yy.o procltx1.o -o runner && ./runner < input.tex > output.txt

@@ -1,0 +1,1 @@
+lex Assignment8.l && yacc -d Assignment8.y && gcc lex.yy.c y.tab.c -o analyzer -ll && ./analyzer < input.txt

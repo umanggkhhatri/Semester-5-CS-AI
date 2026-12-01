@@ -1,0 +1,1 @@
+flex Assignment7.l && g++ procmd.cpp lex.yy.c -lfl -o procmd && ./procmd test.md > output.txt

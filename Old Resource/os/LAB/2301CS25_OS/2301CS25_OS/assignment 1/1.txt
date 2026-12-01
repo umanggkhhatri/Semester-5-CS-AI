@@ -1,0 +1,1 @@
+boot_sector2.bin boots successffully because have the magic number 0xaa55 , but not boot_sector1.bin , for 1st file , QEMU shows an error .

@@ -1,0 +1,119 @@
+Q.1
+
+Terminal 1
+
+gedit 1.c
+gcc 1.c
+./a.out
+PID: 6316
+
+Terminal 2
+
+cat /proc/6316/status
+Name:	a.out
+State:	S (sleeping)
+Pid:	6316
+PPid:	6229
+
+VmSize:	    2776 kB
+
+Threads:	1
+
+***************************************************************************
+
+Q.2
+
+WITHOUT USING /n and fflush()
+
+gcc 2a.c
+./a.out
+PREFORK Message from PID: 7043 | PPID: 6229
+PREFORK Message from PID: 7045 | PPID: 7043
+PREFORK Message from PID: 7044 | PPID: 7043
+PREFORK Message from PID: 7046 | PPID: 7044
+
+Using fflush
+gcc 2b.c
+./a.out
+PREFORK Message from PID: 7058 | PPID: 6229
+Message from PID: 7060 | PPID: 7058
+Message from PID: 7059 | PPID: 7058
+Message from PID: 7061 | PPID: 7059
+Message from PID: 7061 | PPID: 7059
+
+***********************************************************************
+
+Q.3
+New: Process 1 created and added to READY queue
+New: Process 2 created and added to READY queue
+New: Process 3 created and added to READY queue
+Dispatch: Process 1 is now RUNNING
+CPU: Process 1 ran for 1 cycle (total: 1)
+CPU: Process 1 ran for 1 cycle (total: 2)
+Block: Process is BLOCKED on event 101
+New: Process 4 created and added to READY queue
+Dispatch: Process 2 is now RUNNING
+CPU: Process 2 ran for 1 cycle (total: 1)
+Done: Process 2 has finished execution
+Unblock: Process 1 moved to READY queue
+Dispatch: Process 3 is now RUNNING
+CPU: Process 3 ran for 1 cycle (total: 1)
+Done: Process 3 has finished execution
+Dispatch: Process 4 is now RUNNING
+CPU: Process 4 ran for 1 cycle (total: 1)
+Done: Process 4 has finished execution
+Dispatch: Process 1 is now RUNNING
+CPU: Process 1 ran for 1 cycle (total: 3)
+Done: Process 1 has finished execution
+All processes finished.
+
+************************************************************************
+
+Q.4
+--- Press Enter to BLOCK the process (or let it finish)---
+[P1 - Even] 0
+[P1 - Even] 2
+[P1 - Even] 4
+[P1 - Even] 6
+
+Scheduler: P1 blocked re-enqueued
+--- Press Enter to BLOCK the process (or let it finish)---
+[P2 - Odd] 1
+[P2 - Odd] 3
+[P2 - Odd] 5
+[P2 - Odd] 7
+[P2 - Odd] 9
+
+Scheduler: P2 blocked re-enqueued
+--- Press Enter to BLOCK the process (or let it finish)---
+[P3 - Char] A
+[P3 - Char] B
+[P3 - Char] C
+[P3 - Char] D
+[P3 - Char] E
+
+Scheduler: P3 blocked re-enqueued
+--- Press Enter to BLOCK the process (or let it finish)---
+[P1 - Even] 8
+[P1 - Even] 10
+[P1 - Even] 12
+[P1 - Even] 14
+[P1 - Even] 16
+[P1] Finished
+--- Press Enter to BLOCK the process (or let it finish)---
+[P2 - Odd] 11
+[P2 - Odd] 13
+[P2 - Odd] 15
+[P2] Finished
+--- Press Enter to BLOCK the process (or let it finish)---
+[P3 - Char] F
+[P3 - Char] G
+[P3 - Char] H
+
+Scheduler: P3 blocked re-enqueued
+--- Press Enter to BLOCK the process (or let it finish)---
+[P3 - Char] I
+[P3 - Char] J
+[P3] Finished
+All processes finished.
+
